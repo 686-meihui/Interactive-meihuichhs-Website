@@ -188,6 +188,10 @@ table.lb tr.me td{background:#fff5cf}
 @media (max-width:800px){.quad{grid-template-columns:1fr}}
 .badge.multi{background:#7c3aed;color:#fff}
 .opt.picked{border-color:var(--blue);background:var(--blue-soft)}
+.opt.missed{border:2px dashed var(--green);background:#fff}
+.opt .mk{float:right;font-size:13px;font-weight:700;margin-left:8px}
+.opt.right .mk{color:var(--green)} .opt.wrong .mk{color:var(--red)} .opt.missed .mk{color:var(--green)}
+#msel{font-weight:700;color:var(--blue)}
 .ordans{min-height:54px;border:2px dashed var(--line);border-radius:12px;padding:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;background:#fff}
 .ordpool{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}
 .chip2{border:2px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;font-size:18px;font-family:var(--serif);color:var(--ink)}
@@ -1975,7 +1979,7 @@ function applyBank(b, src){
       const grp = GRPS[o['分組']]; if(!grp){ bad(sheet,o._row,`分組「${o['分組']}」不認得`); return; }
       const opts = ['選項A','選項B','選項C','選項D'].map(k=>o[k]).filter(Boolean);
       const opts5 = ['選項A','選項B','選項C','選項D','選項E'].map(k=>o[k]).filter(Boolean); if(opts5.length>opts.length) opts.splice(0, opts.length, ...opts5);
-      const letters = String(o['答案']).toUpperCase().replace(/[^A-E]/g,'').split('');
+      const letters = uniq(String(o['答案']).toUpperCase().replace(/[^A-E]/g,'').split(''));
       const idx = letters.map(L=>'ABCDE'.indexOf(L)); const a = idx.length>1 ? idx : (idx[0]===undefined?-1:idx[0]);
       if(!o['題目'] || opts.length<2 || !letters.length || idx.some(x=>x<0||x>=opts.length)){ bad(sheet,o._row,'題目、至少兩個選項、答案（A～D）要填完整'); return; }
       tmp.push({grp, tag:o['類型']==='會考題'?'hk':'rel', q:o['題目'].replace(/\n/g,'<br>'), opts, a, exp:(o['詳解']||'').replace(/\n/g,'<br>')});
@@ -2397,7 +2401,7 @@ function runQuiz(cfg){
       <div class="ordpool" id="ordpool">${shuffle(q.pieces.map((t,k)=>k)).map(k=>`<button class="chip2" data-k="${k}">${q.pieces[k]}</button>`).join('')}</div>
       <div class="toolbar"><button class="btn ghost small" id="ordreset">重來</button><button class="btn red small" id="ordok" disabled>送出答案</button></div>`
     : `<div class="opts ${q.cols?'cols':''}">${q.opts.map((o,k)=>`<button class="opt" data-k="${k}"><span class="lt">${LT[k]}</span>${o}</button>`).join('')}</div>
-      ${q.multi?'<div class="toolbar"><span class="sub">可選多個答案，選好後按送出</span><button class="btn red small" id="multiok" disabled>送出答案</button></div>':''}`}
+      ${q.multi?'<div class="toolbar"><span class="sub">可選多個答案，選好後按送出。已選：<span id="msel">（尚未選）</span></span><button class="btn red small" id="multiok" disabled>送出答案</button></div>':''}`}
     <div class="fb" id="fb"></div>
     <div class="toolbar" style="justify-content:flex-end"><button class="btn red hidden" id="nx">${i+1<qs.length?'下一題 →':'看結果'}</button></div></div>`;
     window.scrollTo(0,0);
@@ -2423,11 +2427,19 @@ function runQuiz(cfg){
         ansBox.querySelectorAll('.chip2').forEach((c,n)=>c.classList.add(seq[n]===n?'right':'wrong'));
         grade(ok); };
     } else if(q.multi){
-      const sel = new Set(); const okBtn = document.getElementById('multiok');
-      app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k; if(sel.has(k)){ sel.delete(k); b.classList.remove('picked'); } else { sel.add(k); b.classList.add('picked'); } okBtn.disabled = !sel.size; });
-      okBtn.onclick = ()=>{ const ok = sel.size===q.ans.length && q.ans.every(a=>sel.has(a));
+      const sel = new Set(); const okBtn = document.getElementById('multiok'); const last = {};
+      const showSel = ()=>{ const m = document.getElementById('msel'); if(m) m.textContent = sel.size ? [...sel].sort((a,b)=>a-b).map(k=>LT[k]).join('、') : '（尚未選）'; };
+      app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k;
+        const now = Date.now(); if(now - (last[k]||0) < 400) return; last[k] = now;   // 手機連點兩下時，不要把剛選的又取消
+        if(sel.has(k)){ sel.delete(k); b.classList.remove('picked'); } else { sel.add(k); b.classList.add('picked'); } okBtn.disabled = !sel.size; showSel(); });
+      okBtn.onclick = ()=>{ const ans = uniq(q.ans.map(Number)); const ok = sel.size===ans.length && ans.every(a=>sel.has(a));
         okBtn.disabled = true;
-        app.querySelectorAll('.opt').forEach((b,j)=>{ b.disabled=true; b.classList.remove('picked'); if(q.ans.includes(j)) b.classList.add('right'); else if(sel.has(j)) b.classList.add('wrong'); });
+        app.querySelectorAll('.opt').forEach((b,j)=>{ b.disabled=true; b.classList.remove('picked');
+          const mk = t => b.insertAdjacentHTML('beforeend', `<span class="mk">${t}</span>`);
+          if(ans.includes(j) && sel.has(j)){ b.classList.add('right'); mk('✔ 你選對了'); }
+          else if(ans.includes(j)){ b.classList.add('missed'); mk('← 漏選了'); }
+          else if(sel.has(j)){ b.classList.add('wrong'); mk('✘ 不該選'); } });
+        q._mine = [...sel].sort((a,b)=>a-b).map(k=>LT[k]).join('、') || '沒有選';
         grade(ok); };
     } else {
       app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(+b.dataset.k));
@@ -2443,7 +2455,7 @@ function runQuiz(cfg){
     const q = qs[i];
     const fb = document.getElementById('fb');
     fb.className = 'fb '+(ok?'ok':'no');
-    fb.innerHTML = (ok?'<b>✔ 答對了！</b> ':'<b>✘ 再想想：</b>正確答案是「'+(q.type==='order'||q.multi||q.ansText ? ansTextOf(q) : q.ans.map(a=>q.opts[a]).join('」或「'))+'」。<br>') + (q.exp||'');
+    fb.innerHTML = (ok?'<b>✔ 答對了！</b> ':'<b>✘ 再想想：</b>'+(q.multi&&q._mine?`你選的是「${q._mine}」，`:'')+'正確答案是「'+(q.type==='order'||q.multi||q.ansText ? ansTextOf(q) : q.ans.map(a=>q.opts[a]).join('」或「'))+'」。<br>') + (q.exp||'');
     if(ok) score++; else wrong.push(q);
     answeredN++;
     if(cfg.contest){
@@ -2988,6 +3000,6 @@ loadBank();
 if(student){ loadStudent(); syncMine(); }
 home();
 </script>
-<div id="ver" style="position:fixed;right:8px;bottom:4px;font-size:12px;color:#a99;pointer-events:none;z-index:1">版本 11/30-E（學生自設密碼）</div>
+<div id="ver" style="position:fixed;right:8px;bottom:4px;font-size:12px;color:#a99;pointer-events:none;z-index:1">版本 11/30-F（多選題顯示漏選）</div>
 </body>
 </html>

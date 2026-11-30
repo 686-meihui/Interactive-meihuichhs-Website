@@ -1822,13 +1822,17 @@ function genZyChar(){ return ()=>{ const it=pick(ZYC.filter(x=>ZY_CONF[x[1]]));
 function genZyReadSet(){ return ()=>{ const four=shuffle(ZYZ).slice(0,4); const neg = Math.random()<0.4;
   const opts = four.map((it,i)=>{ const right = neg ? i!==0 : i===0; return {it, right, s:`${zyMark(it)}（${right?it[2]:pick(zyWrongReads(it).slice(0,3))}）`}; });
   const key = opts[0];
-  return mc(`下列「　」中的字，何者讀音<b>${neg?'錯誤':'正確'}</b>？`, key.s, opts.slice(1).map(o=>o.s),
-    opts.map(o=>`${o.right?'○':'╳'} ${zyExp(o.it)}`).join('<br>'), {key:'zs'+four.map(x=>x[1]).join('')}); }; }
+  const q = mc(`下列「　」中的字，何者讀音<b>${neg?'錯誤':'正確'}</b>？`, key.s, opts.slice(1).map(o=>o.s),
+    opts.map(o=>`${o.right?'○':'╳'} ${zyExp(o.it)}`).join('<br>'), {key:'zs'+four.map(x=>x[1]).join('')});
+  if(neg) q.ansText = `${key.s}——這個注音是<b>錯的</b>，「${key.it[1]}」正確讀音是 <b>${key.it[2]}</b>`;
+  return q; }; }
 // 題型4：用字正確／錯誤
 function genZyCharSet(){ return ()=>{ const four=shuffle(ZYC.filter(x=>ZY_CONF[x[1]])).slice(0,4); const neg = Math.random()<0.4;
   const opts = four.map((it,i)=>{ const right = neg ? i!==0 : i===0; return {it, right, s: right ? zyMark(it) : zyWrongPhrase(it, pick(zyWrongChars(it)))}; });
-  return mc(`下列「　」中的字，何者用字<b>${neg?'錯誤':'正確'}</b>？`, opts[0].s, opts.slice(1).map(o=>o.s),
-    opts.map(o=>`${o.right?'○':'╳'} ${o.it[0]}（${o.it[1]}，${o.it[2]}）`).join('<br>'), {key:'zw'+four.map(x=>x[1]).join('')}); }; }
+  const q = mc(`下列「　」中的字，何者用字<b>${neg?'錯誤':'正確'}</b>？`, opts[0].s, opts.slice(1).map(o=>o.s),
+    opts.map(o=>`${o.right?'○':'╳'} ${o.it[0]}（${o.it[1]}，${o.it[2]}）`).join('<br>'), {key:'zw'+four.map(x=>x[1]).join('')});
+  if(neg) q.ansText = `${opts[0].s}——這個字是<b>錯的</b>，應寫作「${opts[0].it[0]}」`;
+  return q; }; }
 // 題型5：前後讀音相同
 function zySamePairs(){ const one=ZY.filter(x=>!x[1].includes(' ')&&x[1].length===1); const P=[];
   one.forEach((a,i)=>one.slice(i+1).forEach(b=>{ if(a[2]===b[2]) P.push([a,b]); })); return P; }
@@ -2373,7 +2377,7 @@ function runQuiz(cfg){
     const q = qs[i];
     const fb = document.getElementById('fb');
     fb.className = 'fb '+(ok?'ok':'no');
-    fb.innerHTML = (ok?'<b>✔ 答對了！</b> ':'<b>✘ 再想想：</b>正確答案是「'+(q.type==='order'||q.multi ? ansTextOf(q) : q.ans.map(a=>q.opts[a]).join('」或「'))+'」。<br>') + (q.exp||'');
+    fb.innerHTML = (ok?'<b>✔ 答對了！</b> ':'<b>✘ 再想想：</b>正確答案是「'+(q.type==='order'||q.multi||q.ansText ? ansTextOf(q) : q.ans.map(a=>q.opts[a]).join('」或「'))+'」。<br>') + (q.exp||'');
     if(ok) score++; else wrong.push(q);
     answeredN++;
     if(cfg.contest){
@@ -2414,7 +2418,9 @@ function runQuiz(cfg){
     const improved = official && !passed && prevBest!==null && score>prevBest;
     let msg, rule = '';
     if (passed) msg = `<b class="ok-t">🎉 ${cheerPick('pass')}</b>`;
-    else if (!official) msg = allCorrect ? '錯題都會了！回到正式練習，全對就能過關。' : '還有不熟的，再看一次詳解吧。';
+    else if (!official) msg = allCorrect
+      ? `<b class="ok-t">🌟 錯題全部練會了！</b>${(cfg.redoRound||1)>1?`（練了 ${cfg.redoRound} 次才全對，很有毅力！）`:''}<br>趁現在記憶最清楚，回去正式挑戰，全對就能過關！`
+      : `<b>${['還剩 '+nWrong+' 題不熟，看完詳解再練一次，一定會越來越少！','錯題越練越少了，再一次就能清光！','慢慢來，把下面的詳解讀一遍，再練剩下的 '+nWrong+' 題。'][rnd(3)]}</b>`;
     else if (allCorrect && timeOK && !leaveOK){ msg = `<b>${cheerPick('leave')}</b>`; rule = `全對很棒！但作答中離開頁面 ${leaves} 次，這一回不算過關。`; }
     else if (!leaveOK){ msg = `<b>${cheerPick('leave')}</b>`; rule = `作答中離開頁面 ${leaves} 次；要全對、在時間內、不離開頁面才算過關。`; }
     else if (allCorrect && !timeOK){ msg = `<b>${cheerPick('slow')}</b>`; rule = `這一回超過 ${limitMin} 分鐘，所以還不算過關。`; }
@@ -2423,11 +2429,11 @@ function runQuiz(cfg){
     if (improved) msg = `<b class="ok-t">📈 進步了！比上一回多對 ${score-prevBest} 題！</b><br>` + msg;
     app.innerHTML = `<button class="back" id="bk">← 回闖關地圖</button><h2>${cfg.title}</h2>
     <div class="card result"><div class="score">${score} / ${qs.length}</div>
-    <div class="bigpass ${passed?'ok':near?'nearp':''}">${passed?'✔ 過關':near?'差一點點！':'再接再厲'}</div>
-    <p style="font-size:18px">${msg}${rule?`<br><span class="sub">${rule}</span>`:''}<br><span class="sub">用時 ${fmtSec(secs)}（限時 ${limitMin} 分鐘）${leaves?`・離開頁面 ${leaves} 次（共 ${awaySecs} 秒）`:''}</span></p>
+    <div class="bigpass ${passed||(!official&&allCorrect)?'ok':near?'nearp':''}">${!official?(allCorrect?'🌟 錯題清光':`還剩 ${nWrong} 題`):passed?'✔ 過關':near?'差一點點！':'再接再厲'}</div>
+    <p style="font-size:18px">${msg}${rule?`<br><span class="sub">${rule}</span>`:''}<br><span class="sub">用時 ${fmtSec(secs)}${official?`（限時 ${limitMin} 分鐘）`:'（錯題再練不計時、不列入過關）'}${leaves?`・離開頁面 ${leaves} 次（共 ${awaySecs} 秒）`:''}</span></p>
     <div class="toolbar" style="justify-content:center">
-      ${wrong.length?'<button class="btn" id="redo">錯題再練一次（不計過關）</button>':''}
-      <button class="btn red" id="again">${cfg.examFixed?'再挑戰一次':'再挑戰一回（新題目）'}</button>
+      ${wrong.length?`<button class="btn ${passed?'':'red'}" id="redo">🔁 ${official?`把 ${wrong.length} 題錯題練到全對`:`繼續練剩下的 ${wrong.length} 題`}</button>`:''}
+      <button class="btn ${wrong.length && !passed?'ghost':'red'}" id="again">${cfg.examFixed?'正式再挑戰一次':'正式再挑戰一回（新題目）'}</button>
       ${cfg.readUid?'<button class="btn ghost" id="reread">回去讀重點</button>':''}
       ${nxt && passed?'<button class="btn ghost" id="next">下一關 →</button>':''}
     </div>
@@ -2436,9 +2442,11 @@ function runQuiz(cfg){
     </div>`;
     window.scrollTo(0,0);
     document.getElementById('bk').onclick = home;
-    const redo = document.getElementById('redo'); if(redo) redo.onclick = ()=>runQuiz(Object.assign({},cfg,{fixed:shuffle(wrong).map(q=>reshuffle(q)), title:cfg.title+'・錯題再練', redo:true}));
-    const base = Object.assign({}, cfg, {redo:false, title: cfg.title.replace('・錯題再練','')});
-    document.getElementById('again').onclick = ()=> base.gens ? startQuiz(base) : runQuiz(Object.assign(base,{fixed:base.examFixed?EXAM.filter(e=>base.stage.id+e.grp===base.id).map(examQ):base.fixed}));
+    const baseTitle = cfg.baseTitle || cfg.title;
+    const redo = document.getElementById('redo'); if(redo) redo.onclick = ()=>runQuiz(Object.assign({},cfg,{fixed:shuffle(wrong).map(q=>reshuffle(q)), title:baseTitle+'・錯題再練', baseTitle, redo:true, redoRound:(cfg.redo?(cfg.redoRound||1):0)+1}));
+    const base = Object.assign({}, cfg, {redo:false, redoRound:0, title: baseTitle, baseTitle:null});
+    if(cfg.fromContest){ document.getElementById('again').remove(); }
+    else document.getElementById('again').onclick = ()=> base.gens ? startQuiz(base) : runQuiz(Object.assign(base,{fixed:base.examFixed?EXAM.filter(e=>base.stage.id+e.grp===base.id).map(examQ):base.fixed}));
     const rr = document.getElementById('reread'); if(rr) rr.onclick = ()=>learn(cfg.readUid);
     const nb = document.getElementById('next'); if(nb) nb.onclick = ()=>{ if(nxt.type==='learn') learn(nxt.u); else if(nxt.type==='mix') startMix(nxt.id); else startExam(nxt); };
   }
@@ -2692,6 +2700,9 @@ function ctResult(cfg, score, total, secs){
   }).catch(()=>{});
   ctStop(); show(); CT.poll = setInterval(show, 4000);
   const bk = document.createElement('button'); bk.className='btn ghost'; bk.textContent='回闖關地圖'; bk.onclick=()=>{ ctStop(); home(); };
+  if(wrong.length){ const rd = document.createElement('button'); rd.className='btn red'; rd.style.marginRight='8px'; rd.textContent=`🔁 把 ${wrong.length} 題錯題練到全對`;
+    rd.onclick = ()=>{ ctStop(); runQuiz({id:cfg.id, title:'競賽錯題再練', baseTitle:'競賽', stage:cfg.stage, fixed:shuffle(wrong).map(q=>reshuffle(q)), examFixed:true, redo:true, redoRound:1, fromContest:true}); };
+    app.appendChild(rd); }
   app.appendChild(bk);
 }
 function ctBoardList(ps, total, myKey, teacher){

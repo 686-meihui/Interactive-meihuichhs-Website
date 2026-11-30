@@ -2076,9 +2076,10 @@ let SYNC = {state:'', n:0};
 function syncMine(){
   if(!CONFIG.GAS_URL || !student) return;
   const me = sid(); SYNC = {state:'loading', n:0};
-  fetch(CONFIG.GAS_URL + `?action=mine&cls=${encodeURIComponent(student.cls)}&seat=${encodeURIComponent(student.seat)}`)
+  fetch(CONFIG.GAS_URL + `?action=mine&cls=${encodeURIComponent(student.cls)}&seat=${encodeURIComponent(student.seat)}&pw=${encodeURIComponent(student.pw||'')}`)
     .then(r=>r.text()).then(t=>{
       const d = JSON.parse(t); if(sid()!==me) return;
+      if(d.authFail){ student = null; store.set('lt_student', null); LOGIN_MODE = 'roster'; return login('老師已經改成「密碼登入」，請重新登入。第一次登入會請你自己設定密碼。'); }
       if(!d.rows){ SYNC = {state:'old', n:0}; if(document.getElementById('swap')) home(); return; }
       SYNC = {state:'ok', n:d.rows.length};
       const srv = {};
@@ -2122,24 +2123,79 @@ function badgeHTML(id){
 }
 function fmtSec(s){ return `${Math.floor(s/60)}分${String(s%60).padStart(2,'0')}秒`; }
 
-function login(){
+function setPwForm(cls, seat, name){
+  app.innerHTML = `<header class="top"><div class="seal">語</div><div><h1>語文常識闖關站</h1></div></header>
+  <div class="card login"><h2 style="margin-top:0">設定你的密碼</h2>
+  <p>嗨，<b>${cls} 班 ${seat} 號 ${name}</b>！這是你第一次登入，請自己設定一組密碼。</p>
+  <p class="sub">如果上面不是你的名字，請按「返回」重新輸入座號。</p>
+  <label>密碼 <input id="np1" type="password" maxlength="8" placeholder="4～8 個數字或英文字母" autocomplete="new-password"></label>
+  <label>再輸入一次 <input id="np2" type="password" maxlength="8" autocomplete="new-password"></label>
+  <div id="lerr" class="warn hidden"></div>
+  <div class="toolbar"><button class="btn red" id="npok">設定好了，開始闖關</button><button class="btn ghost" id="npbk">返回</button></div>
+  <p class="sub">請記住你的密碼，也不要告訴別人。老師看得到你的密碼，忘記了可以問老師。</p></div>`;
+  const err = document.getElementById('lerr');
+  const showErr = t => { err.innerHTML = t; err.classList.remove('hidden'); };
+  document.getElementById('npbk').onclick = ()=>login();
+  document.getElementById('npok').onclick = ()=>{
+    const a = document.getElementById('np1').value.trim(), b = document.getElementById('np2').value.trim();
+    if(!/^[0-9A-Za-z]{4,8}$/.test(a)) return showErr('密碼要 4～8 個<b>數字或英文字母</b>。');
+    if(a!==b) return showErr('兩次輸入的密碼不一樣，請再輸入一次。');
+    const btn = document.getElementById('npok'); btn.disabled = true;
+    fetch(CONFIG.GAS_URL + `?action=setpw&cls=${encodeURIComponent(cls)}&seat=${encodeURIComponent(seat)}&newpw=${encodeURIComponent(a)}`)
+      .then(r=>r.json()).then(d=>{
+        btn.disabled = false;
+        if(!d.ok) return showErr(d.error || '設定失敗，請再試一次。');
+        student = {cls, seat, name:d.name||name, pw:a}; store.set('lt_student', student); loadStudent(); home(); syncMine();
+      }).catch(()=>{ btn.disabled = false; showErr('連線失敗，請再按一次。'); });
+  };
+}
+let LOGIN_MODE = null;   // null＝尚未確認；'open'＝沒有名單（舊方式）；'roster'＝要密碼
+function login(note){
+  const head = `<header class="top"><div class="seal">語</div><div><h1>語文常識闖關站</h1><div class="sub">國中國文・語文常識（第四冊、第五冊）</div></div></header>`;
+  if(LOGIN_MODE===null && CONFIG.GAS_URL){
+    app.innerHTML = head + `<div class="card login">連線中，請稍候…</div>`;
+    fetch(CONFIG.GAS_URL + '?action=login').then(r=>r.json()).then(d=>{ LOGIN_MODE = d.open ? 'open' : 'roster'; login(note); })
+      .catch(()=>{ app.innerHTML = head + `<div class="card login"><div class="warn">連不上成績系統，請確認網路後重新整理網頁。</div><button class="btn red" onclick="location.reload()">重新整理</button></div>`; });
+    return;
+  }
+  const open = LOGIN_MODE!=='roster';
   const clsInput = CONFIG.CLASSES.length
     ? `<select id="cls">${CONFIG.CLASSES.map(c=>`<option>${c}</option>`).join('')}</select>`
     : `<input id="cls" placeholder="例：801">`;
-  app.innerHTML = `<header class="top"><div class="seal">語</div><div><h1>語文常識闖關站</h1><div class="sub">國中國文・語文常識（第四冊、第五冊）</div></div></header>
-  <div class="card login"><h2 style="margin-top:0">請先登入</h2>
+  app.innerHTML = head + `<div class="card login"><h2 style="margin-top:0">請先登入</h2>
+  ${note?`<div class="tip">${note}</div>`:''}
   <label>班級 ${clsInput}</label>
   <label>座號 <input id="seat" type="number" min="1" max="60" placeholder="例：7"></label>
-  <label>姓名 <input id="nm" placeholder="請輸入真實姓名"></label>
+  ${open ? `<label>姓名 <input id="nm" placeholder="請輸入真實姓名"></label>`
+         : `<label>密碼 <input id="pw" type="password" maxlength="8" placeholder="第一次登入免填，直接按開始" autocomplete="off"></label>`}
   <div id="lerr" class="warn hidden"></div>
   <button class="btn red" id="lgo">開始闖關</button>
-  <p class="sub">每一關都要<b>全對</b>、在<b>時間內</b>完成，而且作答時<b>不能離開頁面</b>，才算過關喔！</p></div>
+  <p class="sub">每一關都要<b>全對</b>、在<b>時間內</b>完成，而且作答時<b>不能離開頁面</b>，才算過關喔！${open?'':'<br>第一次登入會請你自己設定密碼；密碼不要告訴別人，忘記了請問老師。'}</p></div>
   <div style="text-align:center"><button class="btn ghost small" id="tch">老師端</button></div>`;
+  const err = document.getElementById('lerr');
+  const showErr = t => { err.textContent = t; err.classList.remove('hidden'); };
   document.getElementById('lgo').onclick = ()=>{
-    const cls = document.getElementById('cls').value.trim(), seat = String(+document.getElementById('seat').value||''), name = document.getElementById('nm').value.trim();
-    const err = document.getElementById('lerr');
-    if(!cls || !seat || seat==='0' || !name){ err.textContent='班級、座號、姓名都要填喔！'; err.classList.remove('hidden'); return; }
-    student = {cls, seat, name}; store.set('lt_student', student); loadStudent(); home(); syncMine();
+    const cls = document.getElementById('cls').value.trim(), seat = String(+document.getElementById('seat').value||'');
+    if(open){
+      const name = document.getElementById('nm').value.trim();
+      if(!cls || !seat || seat==='0' || !name) return showErr('班級、座號、姓名都要填喔！');
+      student = {cls, seat, name}; store.set('lt_student', student); loadStudent(); home(); syncMine(); return;
+    }
+    const pw = document.getElementById('pw').value.trim();
+    if(!cls || !seat || seat==='0') return showErr('班級、座號都要填喔！');
+    const lock = store.get('lt_lock', {n:0, until:0});
+    if(Date.now() < lock.until) return showErr(`密碼錯太多次了，請 ${Math.ceil((lock.until-Date.now())/1000)} 秒後再試，或請老師幫忙。`);
+    const btn = document.getElementById('lgo'); btn.disabled = true; btn.textContent = '確認中…';
+    fetch(CONFIG.GAS_URL + `?action=login&cls=${encodeURIComponent(cls)}&seat=${encodeURIComponent(seat)}&pw=${encodeURIComponent(pw)}`)
+      .then(r=>r.json()).then(d=>{
+        btn.disabled = false; btn.textContent = '開始闖關';
+        if(d.open){ LOGIN_MODE = 'open'; return login(); }
+        if(d.needSet) return setPwForm(cls, seat, d.name);
+        if(!d.ok){ lock.n++; if(lock.n>=5){ lock.until = Date.now()+60000; lock.n = 0; } store.set('lt_lock', lock);
+          return showErr('班級、座號或密碼不對，請再確認一次。'); }
+        store.set('lt_lock', {n:0, until:0});
+        student = {cls, seat, name:d.name, pw}; store.set('lt_student', student); loadStudent(); home(); syncMine();
+      }).catch(()=>{ btn.disabled = false; btn.textContent = '開始闖關'; showErr('連線失敗，請再按一次。'); });
   };
   document.getElementById('tch').onclick = teacher;
 }
@@ -2233,6 +2289,7 @@ function stageLimit(id){ if(U[id] && U[id].limit) return U[id].limit; return /^e
 
 function sendRecord(rec){
   if(!CONFIG.GAS_URL) return;
+  if(student && student.pw) rec.pw = student.pw;
   const queue = store.get('lt_queue', []); queue.push(rec); store.set('lt_queue', queue);
   flushQueue();
 }
@@ -2488,16 +2545,92 @@ function teacher(){
   <button class="btn red small" id="load">讀取成績</button>
   <button class="btn ghost small" id="bankchk">檢查題庫</button>
   <button class="btn small" id="ctboard" style="background:#2f6b4f">🏔 課堂競賽（投影看板）</button>
+  <button class="btn ghost small" id="rosterbtn">👥 學生名單與密碼</button>
   <div id="tmsg" class="sub" style="margin-top:6px">${CONFIG.GAS_URL?'':'⚠ 尚未在程式最上方設定 GAS_URL，無法讀取成績。'}</div></div>
   <div id="tout"></div>`;
   document.getElementById('bk').onclick = ()=> student ? home() : login();
   document.getElementById('load').onclick = loadTeacher;
   document.getElementById('tmod').onchange = e=>{ tMod=+e.target.value; if(lastRows) renderTeacher(lastRows); };
   document.getElementById('ctboard').onclick = ()=>contestTeacher(document.getElementById('pin').value);
+  document.getElementById('rosterbtn').onclick = ()=>rosterPage(document.getElementById('pin').value);
   document.getElementById('bankchk').onclick = ()=>{
     document.getElementById('tout').innerHTML = '<div class="card">讀取題庫中…</div>';
     loadBank().then(showBank);
   };
+}
+// ---------- 老師端：學生名單與個人密碼 ----------
+function rosterPage(pin){
+  const out = document.getElementById('tout');
+  if(!pin){ out.innerHTML = '<div class="card warn">請先輸入老師密碼。</div>'; return; }
+  out.innerHTML = '<div class="card">讀取名單中…</div>';
+  Promise.all([
+    fetch(CONFIG.GAS_URL + '?action=roster&pin=' + encodeURIComponent(pin)).then(r=>r.json()),
+    fetch(CONFIG.GAS_URL + '?pin=' + encodeURIComponent(pin)).then(r=>r.json()).catch(()=>({rows:[]}))
+  ]).then(([d, sc])=>{
+    if(d.error){ out.innerHTML = `<div class="card warn">${d.error}</div>`; return; }
+    if(!d.roster){ out.innerHTML = '<div class="card warn">Apps Script 還是舊版，請先貼上新的 Code.gs 並「部署新版本」。</div>'; return; }
+    let R = d.roster;
+    const recent = {}; (sc.rows||[]).forEach(r=>{ recent[r.cls+'-'+Number(r.seat)] = r.name; });
+    const classes = uniq([...CONFIG.CLASSES, ...R.map(r=>r.cls)]);
+    const draw = (cls)=>{
+      const mine = R.filter(r=>r.cls===cls);
+      let lines = mine.map(r=>`${r.seat} ${r.name}`);
+      let from = '名單';
+      if(!lines.length){ lines = Object.entries(recent).filter(([k])=>k.startsWith(cls+'-')).map(([k,n])=>[+k.split('-')[1], n]).sort((a,b)=>a[0]-b[0]).map(x=>`${x[0]} ${x[1]}`); from = '作答紀錄'; }
+      out.innerHTML = `<div class="card"><h3 style="margin-top:0">👥 學生名單與個人密碼</h3>
+      <div class="tip">建立名單後，學生登入要輸入<b>班級＋座號＋密碼</b>，姓名由名單自動帶入。<br>
+      <b>密碼由學生第一次登入時自己設定</b>（4～8 個數字或英文字母），老師在下面的表格看得到每個人的密碼。<br>
+      不在名單裡的人（別班、亂填座號）都進不來；密碼不對的作答也不會寫進成績。<br>
+      目前名單：${R.length ? `<b>${uniq(R.map(r=>r.cls)).join('、')}</b>，共 ${R.length} 人（已啟用密碼登入）` : '<b>尚未建立</b>（大家仍用舊方式登入）'}</div>
+      <label>班級 <select id="rcls">${classes.map(c=>`<option ${c===cls?'selected':''}>${c}</option>`).join('')}</select></label>
+      <p class="sub">每行一位：<b>座號 空格 姓名</b>（可以直接從 Excel 貼上兩欄）。${mine.length?'':(lines.length?`下面先帶入${from}裡的姓名，請核對、補齊。`:'')}<br>
+      已經設定的密碼會保留；新加入的同學第一次登入時自己設定。刪掉某一行＝那位同學不能再登入。</p>
+      <textarea id="rlist" rows="14" style="width:100%;font-size:16px" placeholder="1 王小明&#10;2 李小華">${lines.join('\n')}</textarea>
+      <div class="toolbar"><button class="btn red small" id="rsave">儲存這班名單</button>
+      ${mine.length?'<button class="btn ghost small" id="rresetall">清除這班全部密碼（讓學生重新設定）</button><button class="btn ghost small" id="rprint">🖨 列印這班的登入說明條</button>':''}</div>
+      <div id="rmsg" class="sub"></div>
+      ${mine.length?`<p>已設定密碼：<b>${mine.filter(r=>r.pw).length}</b> / ${mine.length} 人</p>`+tableHTML(['座號','姓名','密碼',''], mine.map(r=>[r.seat, r.name, r.pw?`<b>${r.pw}</b>`:'<span class="sub">尚未設定</span>',
+        r.pw?`<button class="kick" data-reset="${r.seat}" data-nm="${r.name}">重設</button>`:''])):''}
+      <p class="sub">學生忘記密碼，或座號被別人搶先設定了密碼：按該生的「重設」，請他重新登入、再設定一次。<br>要整個關掉密碼登入：刪除試算表的「名單」工作表。</p></div>`;
+      document.getElementById('rcls').onchange = e=>draw(e.target.value);
+      document.getElementById('rsave').onclick = ()=>{
+        const list = document.getElementById('rlist').value.split(/\n/).map(l=>l.trim()).filter(Boolean)
+          .map(l=>{ const m = /^(\d+)[\s,，、.．:：\t]*(.+)$/.exec(l); return m ? [+m[1], m[2].trim()] : null; });
+        const bad = list.filter(x=>!x).length; const good = list.filter(Boolean);
+        const msg = document.getElementById('rmsg');
+        if(bad){ msg.innerHTML = `<span class="k">有 ${bad} 行格式不對，請寫成「座號 姓名」。</span>`; return; }
+        const dup = good.map(x=>x[0]).filter((v,i,a)=>a.indexOf(v)!==i);
+        if(dup.length){ msg.innerHTML = `<span class="k">座號重複：${uniq(dup).join('、')}</span>`; return; }
+        if(!good.length && !confirm(`要清空 ${cls} 的名單嗎？`)) return;
+        msg.textContent = '儲存中…';
+        fetch(CONFIG.GAS_URL + `?action=rosterset&pin=${encodeURIComponent(pin)}&cls=${encodeURIComponent(cls)}&list=${encodeURIComponent(JSON.stringify(good))}`)
+          .then(r=>r.json()).then(x=>{ if(x.error){ msg.textContent='⚠ '+x.error; return; } R = x.roster; draw(cls); })
+          .catch(e=>{ msg.textContent = '⚠ 儲存失敗：'+e; });
+      };
+      const pb = document.getElementById('rprint'); if(pb) pb.onclick = ()=>printSlips(cls, mine);
+      const doReset = (seat, ask)=>{ if(!confirm(ask)) return; document.getElementById('rmsg').textContent = '重設中…';
+        fetch(CONFIG.GAS_URL + `?action=resetpw&pin=${encodeURIComponent(pin)}&cls=${encodeURIComponent(cls)}&seat=${seat}`).then(r=>r.json())
+          .then(x=>{ if(x.error){ document.getElementById('rmsg').textContent='⚠ '+x.error; return; } R = x.roster; draw(cls); }); };
+      const ra = document.getElementById('rresetall'); if(ra) ra.onclick = ()=>doReset('all', `確定清除 ${cls} 全班的密碼？\n學生下次登入時要重新設定自己的密碼。`);
+      out.querySelectorAll('[data-reset]').forEach(b=>b.onclick = ()=>doReset(b.dataset.reset, `重設「${b.dataset.nm}」的密碼？\n他下次登入時要重新設定。`));
+    };
+    draw(classes[0]);
+  }).catch(e=>{ out.innerHTML = `<div class="card warn">讀取失敗：${e}</div>`; });
+}
+function printSlips(cls, list){
+  const url = location.href.split('#')[0].split('?')[0];
+  const w = window.open('', '_blank');
+  if(!w){ alert('瀏覽器擋住了新視窗，請允許彈出視窗後再按一次。'); return; }
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${cls} 密碼條</title><style>
+    body{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;margin:10mm}
+    .g{display:grid;grid-template-columns:1fr 1fr;gap:0}
+    .s{border:1px dashed #999;padding:8px 12px;break-inside:avoid;font-size:14px;line-height:1.6}
+    .s b{font-size:20px;letter-spacing:3px} .u{font-size:11px;color:#555;word-break:break-all}
+    @media print{button{display:none}}</style></head><body>
+    <button onclick="print()" style="font-size:16px;padding:6px 16px;margin-bottom:8px">列印</button>
+    <div class="g">${list.map(r=>`<div class="s">語文常識闖關站　<span style="float:right">${r.cls} 班 ${r.seat} 號 ${r.name}</span><br>
+    登入方式：班級＋座號＋密碼。${r.pw?'':'<b style="font-size:14px;letter-spacing:0">第一次登入時自己設定密碼</b>，'}密碼不要給別人。<div class="u">${url}</div></div>`).join('')}</div></body></html>`);
+  w.document.close();
 }
 function showBank(){
   const c = bankCounts();
@@ -2573,7 +2706,7 @@ function ctGet(extra=''){
 }
 function ctPost(obj){
   if(!CONFIG.GAS_URL) return;
-  fetch(CONFIG.GAS_URL, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(Object.assign({type:'contest'}, obj))}).catch(()=>{});
+  fetch(CONFIG.GAS_URL, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(Object.assign({type:'contest', pw:(student&&student.pw)||''}, obj))}).catch(()=>{});
 }
 function ctStop(){ if(CT.poll){ clearInterval(CT.poll); CT.poll=null; } }
 function ctNow(){ return Date.now() + CT.offset; }
@@ -2855,6 +2988,6 @@ loadBank();
 if(student){ loadStudent(); syncMine(); }
 home();
 </script>
-<div id="ver" style="position:fixed;right:8px;bottom:4px;font-size:12px;color:#a99;pointer-events:none;z-index:1">版本 11/30-C（含詞語小辭典）</div>
+<div id="ver" style="position:fixed;right:8px;bottom:4px;font-size:12px;color:#a99;pointer-events:none;z-index:1">版本 11/30-E（學生自設密碼）</div>
 </body>
 </html>

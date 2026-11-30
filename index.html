@@ -162,6 +162,8 @@ table.lb{font-size:14px;margin:6px 0 0}
 table.lb td{padding:3px 6px}
 table.lb td.rk{width:34px;text-align:center;font-weight:700}
 table.lb td.nm{font-weight:700}
+.zydict{margin-top:10px;padding:10px 12px;background:#f3f8ee;border-left:4px solid #6b8f4e;border-radius:8px;line-height:1.7;font-size:15px;text-align:left}
+.zydict>b{color:#3f6a2a}
 .kick{font-size:12px;padding:2px 8px;border:1px solid #c9b9a6;border-radius:6px;background:#fff;color:#8a3b2e;cursor:pointer}
 .kick:hover{background:#fbe9e4}
 table.lb tr.me td{background:#fff5cf}
@@ -217,6 +219,9 @@ const pick = a => a[rnd(a.length)];
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
 const uniq = a => [...new Set(a)];
 const LT = ['A','B','C','D','E','F'];
+// 意思相同或相近、不能同時出現在選項中的詞語
+const SYN_GROUPS = [['鳳凰于飛','鸞鳳和鳴','龍鳳呈祥'],['推心置腹','開誠布公'],['目光如炬','高瞻遠矚']];
+const synOf = a => (SYN_GROUPS.find(g=>g.includes(a))||[]).filter(x=>x!==a);
 function sampleDistinct(pool, n, exclude=[]){ return shuffle(uniq(pool).filter(x=>!exclude.includes(x))).slice(0,n); }
 function mc(q, correct, distractors, exp, extra={}){
   const opts = shuffle([correct, ...distractors.slice(0,3)]);
@@ -959,11 +964,12 @@ function genGroup(itemsIn, clueQ, ansQ, expFn){
     const items = typeof itemsIn==='function' ? itemsIn() : itemsIn;
     if(items.length<4) return null;
     const it = pick(items);
-    const others = uniq(items.map(x=>x[0])).filter(a=>a!==it[0]);
+    const syn = synOf(it[0]);
+    const others = uniq(items.map(x=>x[0])).filter(a=>a!==it[0] && !syn.includes(a));
     if(others.length<3) return null;
     const exp = expFn ? expFn(it) : `「${it[1]}」→ ${it[0]}`;
     if(ansQ && (!clueQ || Math.random()<.4)){
-      const ds = sampleDistinct(items.filter(x=>x[0]!==it[0]).map(x=>x[1]),3);
+      const ds = sampleDistinct(items.filter(x=>x[0]!==it[0] && !syn.includes(x[0])).map(x=>x[1]),3);
       if(ds.length<3) return null;
       return mc(ansQ(it[0]), it[1], ds, exp, {key:'ga'+it[0]+it[1]});
     }
@@ -1686,7 +1692,7 @@ IDS.s6.m.push(['開誠布公','竭誠待人者最可貴']);
 function genIdiomSentence(keys){
   return () => {
     const items = keys.flatMap(k=>IDS[k].s.map(s=>[s[0], s[1], k])); if(!items.length) return null;
-    const it = pick(items); const pool = uniq(IDS[it[2]].m.map(x=>x[0])).filter(x=>x!==it[1]);
+    const it = pick(items); const pool = uniq(IDS[it[2]].m.map(x=>x[0])).filter(x=>x!==it[1] && !synOf(it[1]).includes(x));
     if(pool.length<3) return null;
     return mc(`請選出最適合填入（　）的成語：<div class="letter" style="font-size:17px">${it[0]}</div>`, it[1], sampleDistinct(pool,3), `${it[1]}：${(IDS[it[2]].m.find(x=>x[0]===it[1])||[,''])[1]}`, {key:'is'+it[0]});
   };
@@ -1800,6 +1806,9 @@ const ZY_CONF = {轟:['哄','烘','鬨'],宏:['弘','洪','紅'],凜:['稟','懍
 const ZY_DIFF = [['骸','駭'],['骸','賅'],['駭','賅'],['撫','憮'],['撫','嫵'],['蕪','憮'],['僧','憎'],['恃','峙'],['傖','瘡'],['瘡','愴'],['傖','愴'],
  ['揣','踹'],['惴','揣'],['惴','踹'],['伶','拎'],['魘','饜'],['饜','靨'],['魘','靨'],['徒','徙'],['縹','緲'],['澹','瞻'],['顫','氈'],['競','兢兢'],['睽睽','窺'],['癸','揆']];
 const ZY_SAME_C = [['屢','縷','履'],['株','誅','朱'],['辨','辯'],['眩','泫'],['諧','偕'],['闌','瀾'],['櫝','黷','犢'],['冽','裂']];
+const ZY_MEAN = {"扁舟草履": "乘小船、穿草鞋，形容簡樸自在的生活。扁舟：小船。", "庶幾免矣": "或許可以免於災禍了。庶幾：或許、差不多。", "連篇累牘": "形容文辭冗長、篇幅很多。牘：古代寫字的木片。", "轟然消失": "「轟」的一聲突然消失。", "無關宏旨": "和主要的意思無關，指不重要。宏旨：主要的意旨。", "大義凜然": "為了正義而表現出嚴正、不可侵犯的樣子。", "慷慨陳詞": "情緒激昂地陳述自己的意見。", "縹緲孤鴻影": "隱隱約約的孤雁身影（蘇軾〈卜算子〉）。縹緲：隱約不清。", "藻荇交橫": "水藻、荇菜交錯縱橫（〈記承天夜遊〉，比喻月光下竹柏的影子）。", "落魄潦倒": "失意不得志，生活困頓。", "聊以慰藉": "姑且用來安慰自己。聊：姑且。", "動輒得咎": "一有行動就受到責怪。輒：就；咎：責怪、過失。", "澹泊名利": "看淡名利，不去追求。澹泊：恬靜淡薄。", "高瞻遠矚": "站得高、看得遠，比喻眼光遠大。", "屢獲佳績": "多次得到好成績。屢：多次。", "不絕如縷": "像細線一樣沒有斷，形容聲音細長不斷，或情勢非常危急。縷：絲線。", "劍及履及": "形容行動迅速果決。履：鞋子。", "一蓑煙雨": "披著蓑衣在風雨中行走，比喻從容面對人生風雨（蘇軾〈定風波〉）。", "料峭春風": "初春時微帶寒意的風。料峭：微寒。", "回首蕭瑟處": "回頭看剛才風雨淒涼的地方（〈定風波〉）。蕭瑟：風雨聲，引申為淒涼。", "駢文": "講究對偶、聲律、辭藻的文體，多用四字、六字句。", "庠序之教": "學校的教育。庠、序：古代的學校。", "水皆縹碧": "江水都是青白色（〈與宋元思書〉）。縹：青白色。", "急湍甚箭": "急流比箭還快。湍：急流。", "負勢競上": "（山上的樹）憑藉高峻的山勢，爭著向上長。負：憑藉。", "互相軒邈": "（樹木）互相比高、比遠。軒：高；邈：遠。", "泠泠作響": "泉水發出清脆的聲音。泠泠：水聲清脆。", "嚶嚶成韻": "鳥兒和鳴，聲音和諧成韻律。嚶嚶：鳥鳴聲。", "鳶飛戾天": "老鷹高飛到天上，比喻極力追求名利、攀登高位的人。戾：到達。", "經綸世務者": "籌劃、治理國家政務的人。經綸：籌劃治理。", "窺谷忘返": "看見這山谷美景，就忘了回去（不再想追逐名利）。窺：看。", "橫柯上蔽": "橫斜的樹枝在上面遮蔽。柯：樹枝。", "疏條交映": "稀疏的枝條互相掩映。", "旖旎風光": "柔和美好的景色。旖旎：柔美。", "惴惴不安": "憂愁恐懼、心神不安的樣子。", "揣測想法": "推測別人的想法。揣：估量、推測。", "踹開大門": "用腳用力把大門踢開。", "孤苦伶仃": "孤單困苦，沒有依靠。", "拎著水桶": "用手提著水桶。", "風聲鶴唳": "聽到風聲、鶴叫都以為是追兵，形容驚慌疑懼。唳：鶴鳴。", "奼紫嫣紅": "形容百花盛開，色彩豔麗。", "涅而不緇": "用黑色染料也染不黑，比喻品格高潔，不受壞環境影響。涅：黑色染料；緇：黑色。", "不啻": "不只、無異於。", "味蕾": "舌頭上感受味道的器官。", "目光如炬": "眼光像火炬一樣明亮，形容見識遠大，或盛怒的樣子。", "瞠目結舌": "瞪著眼睛說不出話，形容吃驚或受窘。", "嘮叨不休": "說話囉唆，沒完沒了。", "攸關存亡": "關係到生存或滅亡。攸：所。", "有機可乘": "有機會可以利用。乘：利用。", "一再延宕": "一次又一次地拖延。宕：拖延。", "株連九族": "一人犯罪，牽連到他的親族。株連：像樹根一樣互相牽連。", "口誅筆伐": "用言語和文字聲討別人的罪狀。誅：聲討。", "朱脣皓齒": "紅脣白牙，形容容貌美麗。", "明辨是非": "清楚分辨對與錯。", "辯論比賽": "雙方用言語爭論是非的比賽。", "去蕪存菁": "去掉雜亂的部分，留下精華。蕪：雜草。", "言之憮然": "說話時悵然失意的樣子。憮然：失意、悵惘。", "撫掌大笑": "拍手大笑。撫掌：拍手。", "嫵媚佳人": "姿態美好可愛的美女。", "戍守邊疆": "守衛國家的邊界。戍：防守。", "病懨懨": "生病而精神委靡的樣子。", "夢魘": "可怕的夢，也比喻令人害怕的經歷。", "貪求無饜": "貪心不知滿足。饜：滿足。", "笑靨如花": "笑容像花一樣美麗。靨：酒窩、笑容。", "噤聲躡足": "不出聲、放輕腳步，形容小心翼翼。噤聲：閉口不出聲；躡足：放輕腳步。", "震懾不已": "受到震驚而一直感到害怕。懾：害怕、使屈服。", "心驚膽顫": "形容非常害怕。", "如坐針氈": "像坐在插著針的氈子上，形容心神不寧。", "季節嬗遞": "季節依序變換更替。嬗遞：演變、更替。", "寒風冷冽": "寒風非常寒冷。冽：寒冷。", "天崩地裂": "天塌下、地裂開，形容巨大的變故或聲響。", "徒勞無功": "白費力氣而沒有成效。徒：白白地。", "曲突徙薪": "把煙囪改彎、把柴火搬離，比喻防患於未然。突：煙囪；徙：遷移。", "天上星宿": "天上的星星、星座。宿：星座。", "聽天由命": "聽任天意和命運安排。聽：任憑。", "頭暈目眩": "頭腦昏沉，眼睛發花。眩：眼睛昏花。", "泫然欲泣": "傷心得快要哭出來。泫然：流淚的樣子。", "言簡意賅": "言語簡單而意思完備。賅：完備。", "放浪形骸": "行為放縱，不受世俗禮法拘束。形骸：身體。", "驚濤駭浪": "猛烈可怕的浪濤，比喻險惡的環境。駭：驚嚇。", "物競天擇": "生物彼此競爭，由大自然選擇適合生存的。", "戰戰兢兢": "形容恐懼戒慎、非常小心謹慎。", "買櫝還珠": "買下裝珍珠的盒子，卻退還珍珠，比喻取捨不當、捨本逐末。櫝：木盒。", "窮兵黷武": "濫用武力，任意發動戰爭。黷：濫用。", "舐犢情深": "老牛舔小牛，比喻父母疼愛子女。舐：舔；犢：小牛。", "眾目睽睽": "大家的眼睛都注視著。睽睽：張大眼睛注視。", "閣揆": "行政院長的別稱。揆：總理政務的人。", "癸丑年": "以天干地支紀年的一年。癸：天干的第十位。", "梵宇僧樓": "佛寺和僧人住的樓房。梵宇：佛寺。", "面目可憎": "容貌令人厭惡。憎：厭惡。", "恃才傲物": "倚仗自己有才華，驕傲而看不起別人。恃：倚仗。", "兩軍對峙": "雙方軍隊相對立，互不相讓。峙：對立。", "言語詼諧": "說話幽默風趣。詼諧：幽默風趣。", "白頭偕老": "夫妻相伴，一起到老。偕：一起。", "家世寒傖": "家庭出身貧寒、不體面。寒傖：貧寒寒酸。", "滿目瘡痍": "眼前所見都是創傷，形容遭破壞後的慘狀。瘡痍：創傷。", "愴然涕下": "悲傷地流下眼淚。愴然：悲傷的樣子。", "夜闌人靜": "夜深人靜。闌：將盡。", "力挽狂瀾": "盡力挽回危險的局面。瀾：大浪。"};
+function zyDict(items){ items = uniq(items.filter(Boolean));
+  return `<div class="zydict"><b>📖 詞語小辭典</b>${items.map(it=>`<div><b>${it[0]}</b>：${ZY_MEAN[it[0]]||''}</div>`).join('')}</div>`; }
 const zyOf = t => ZY.find(x=>x[1]===t);
 const zyMark = (it, show) => it[0].replace(it[1], `「${show===undefined?it[1]:show}」`);
 const zyMarkZ = it => zyMark(it, it[2]);
@@ -1814,23 +1823,23 @@ const zyWrongPhrase = (it, w) => it[0].replace(it[1], `「${w}」`);
 
 // 題型1：看國字選注音
 function genZyRead(){ return ()=>{ const it=pick(ZYZ);
-  return mc(`<span class="big">${zyMark(it)}</span><br>「${it[1]}」的讀音是？`, it[2], zyWrongReads(it).slice(0,3), zyExp(it), {key:'zr'+it[0]}); }; }
+  return mc(`<span class="big">${zyMark(it)}</span><br>「${it[1]}」的讀音是？`, it[2], zyWrongReads(it).slice(0,3), zyExp(it)+zyDict([it]), {key:'zr'+it[0]}); }; }
 // 題型2：看注音選國字
 function genZyChar(){ return ()=>{ const it=pick(ZYC.filter(x=>ZY_CONF[x[1]]));
-  return mc(`<span class="big">${zyMarkZ(it)}</span><br>「${it[2]}」應該寫成哪個字？`, it[1], shuffle(zyWrongChars(it)).slice(0,3), zyExp(it), {key:'zc'+it[0]}); }; }
+  return mc(`<span class="big">${zyMarkZ(it)}</span><br>「${it[2]}」應該寫成哪個字？`, it[1], shuffle(zyWrongChars(it)).slice(0,3), zyExp(it)+zyDict([it]), {key:'zc'+it[0]}); }; }
 // 題型3：讀音正確／錯誤（仿段考選擇題）
 function genZyReadSet(){ return ()=>{ const four=shuffle(ZYZ).slice(0,4); const neg = Math.random()<0.4;
   const opts = four.map((it,i)=>{ const right = neg ? i!==0 : i===0; return {it, right, s:`${zyMark(it)}（${right?it[2]:pick(zyWrongReads(it).slice(0,3))}）`}; });
   const key = opts[0];
   const q = mc(`下列「　」中的字，何者讀音<b>${neg?'錯誤':'正確'}</b>？`, key.s, opts.slice(1).map(o=>o.s),
-    opts.map(o=>`${o.right?'○':'╳'} ${zyExp(o.it)}`).join('<br>'), {key:'zs'+four.map(x=>x[1]).join('')});
+    opts.map(o=>`${o.right?'○':'╳'} ${zyExp(o.it)}`).join('<br>')+zyDict(four), {key:'zs'+four.map(x=>x[1]).join('')});
   if(neg) q.ansText = `${key.s}——這個注音是<b>錯的</b>，「${key.it[1]}」正確讀音是 <b>${key.it[2]}</b>`;
   return q; }; }
 // 題型4：用字正確／錯誤
 function genZyCharSet(){ return ()=>{ const four=shuffle(ZYC.filter(x=>ZY_CONF[x[1]])).slice(0,4); const neg = Math.random()<0.4;
   const opts = four.map((it,i)=>{ const right = neg ? i!==0 : i===0; return {it, right, s: right ? zyMark(it) : zyWrongPhrase(it, pick(zyWrongChars(it)))}; });
   const q = mc(`下列「　」中的字，何者用字<b>${neg?'錯誤':'正確'}</b>？`, opts[0].s, opts.slice(1).map(o=>o.s),
-    opts.map(o=>`${o.right?'○':'╳'} ${o.it[0]}（${o.it[1]}，${o.it[2]}）`).join('<br>'), {key:'zw'+four.map(x=>x[1]).join('')});
+    opts.map(o=>`${o.right?'○':'╳'} ${o.it[0]}（${o.it[1]}，${o.it[2]}）`).join('<br>')+zyDict(four), {key:'zw'+four.map(x=>x[1]).join('')});
   if(neg) q.ansText = `${opts[0].s}——這個字是<b>錯的</b>，應寫作「${opts[0].it[0]}」`;
   return q; }; }
 // 題型5：前後讀音相同
@@ -1840,18 +1849,18 @@ const ZY_SAME = zySamePairs();
 function genZySame(){ return ()=>{ const s=pick(ZY_SAME); const d=shuffle(ZY_DIFF).slice(0,3).map(p=>[zyOf(p[0]),zyOf(p[1])]);
   const show = p => `${zyMark(p[0])}／${zyMark(p[1])}`;
   return mc(`下列各組「　」內的字，何者前後讀音<b>相同</b>？`, show(s), d.map(show),
-    [s,...d].map(p=>`${p[0][1]} ${p[0][2]}／${p[1][1]} ${p[1][2]}`).join('<br>'), {key:'zm'+s[0][1]+s[1][1]}); }; }
+    [s,...d].map(p=>`${p[0][1]} ${p[0][2]}／${p[1][1]} ${p[1][2]}`).join('<br>')+zyDict([s,...d].flat()), {key:'zm'+s[0][1]+s[1][1]}); }; }
 // 題型6：注音寫成國字，何者完全正確
 function genZyPair(){ return ()=>{ const gs=shuffle(ZY_SAME_C).slice(0,4).map(g=>shuffle(g).slice(0,2).map(zyOf));
   const right = p => `${zyMarkZ(p[0])}／${zyMarkZ(p[1])}：<b>${p[0][1]}／${p[1][1]}</b>`;
   const wrong = p => `${zyMarkZ(p[0])}／${zyMarkZ(p[1])}：<b>${p[1][1]}／${p[0][1]}</b>`;
   return mc(`下列各組「　」內的注音，寫成國字後何者<b>完全正確</b>？`, right(gs[0]), gs.slice(1).map(wrong),
-    gs.map(p=>`${p[0][0]}（${p[0][1]}）／${p[1][0]}（${p[1][1]}）`).join('<br>'), {key:'zp'+gs[0].map(x=>x[1]).join('')}); }; }
+    gs.map(p=>`${p[0][0]}（${p[0][1]}）／${p[1][0]}（${p[1][1]}）`).join('<br>')+zyDict(gs.flat()), {key:'zp'+gs[0].map(x=>x[1]).join('')}); }; }
 
 R3.k12 = () => {
-  const row = it => [it[3]==='z' ? zyMark(it).replace(/「(.+?)」/, '「<b style="color:#b3261e">$1</b>」') : zyMarkZ(it), `<b>${it[3]==='z'?it[2]:it[1]}</b>`, it[3]==='z'?'寫注音':'寫國字'];
+  const row = it => [it[3]==='z' ? zyMark(it).replace(/「(.+?)」/, '「<b style="color:#b3261e">$1</b>」') : zyMarkZ(it), `<b>${it[3]==='z'?it[2]:it[1]}</b>`, it[3]==='z'?'寫注音':'寫國字', `<span class="sub">${ZY_MEAN[it[0]]||''}</span>`];
   return `<h3>國字注音（段考占一成）</h3>
-<div class="tip">每回 <b>20 題</b>，<b>20 題全對</b>且在 <b>10 分鐘內</b>完成才算過關。題型仿段考：讀音正確／錯誤、用字正確／錯誤、前後讀音相同、注音寫成國字。</div>
+<div class="tip">每題作答後，最下方會出現「📖 詞語小辭典」，題目和選項裡的詞語意思都會列出來，順便學起來！<br>每回 <b>20 題</b>，<b>20 題全對</b>且在 <b>10 分鐘內</b>完成才算過關。題型仿段考：讀音正確／錯誤、用字正確／錯誤、前後讀音相同、注音寫成國字。</div>
 <h3>易混字比較</h3>${tableHTML(['字組','分辨'],[
  ['屢／縷／履','屢次＝屢獲佳績；絲線＝不絕如縷；鞋子、踩踏＝劍及履及（都讀ㄌㄩˇ）'],
  ['株／誅／朱','株連（樹根連帶）；口誅筆伐（言字旁：用言語聲討）；朱脣（紅色）'],
@@ -1872,7 +1881,7 @@ R3.k12 = () => {
  ['競／兢','物競天擇ㄐㄧㄥˋ（競爭）；戰戰兢兢ㄐㄧㄥ（小心謹慎）'],
  ['睽／揆／窺／癸','眾目睽睽ㄎㄨㄟˊ；閣揆ㄎㄨㄟˊ；窺谷ㄎㄨㄟ；癸丑ㄍㄨㄟˇ'],
  ['破音字','累牘ㄌㄟˇ、落魄ㄊㄨㄛˋ、澹泊ㄉㄢˋ、有機可乘ㄔㄥˊ、星宿ㄒㄧㄡˋ、聽天由命ㄊㄧㄥˋ、負勢ㄈㄨˋ、經綸ㄌㄨㄣˊ']])}
-<h3>全部 99 題</h3>${tableHTML(['題目','答案','要考'], ZY.map(row))}`;
+<h3>全部 99 題</h3>${tableHTML(['題目','答案','要考','意思'], ZY.map(row))}`;
 };
 U.k12 = {title:'國字注音（20 題全對）', desc:'99 個段考國字注音，每回 20 題', n:20, limit:10, read:R3.k12,
   gens:[genZyRead(), genZyRead(), genZyChar(), genZyChar(), genZyReadSet(), genZyCharSet(), genZySame(), genZyPair()]};
@@ -2657,7 +2666,8 @@ function ctWait(code, g){
 }
 function ctStart(c, g){
   const st = examStage(c.mod);
-  const qs = shuffle(ctQuestions(c)).map(ctShuffleOpts);
+  // 競賽時不顯示「詞語小辭典」
+  const qs = shuffle(ctQuestions(c)).map(ctShuffleOpts).map(q=>Object.assign({}, q, {exp:String(q.exp||'').replace(/<div class="zydict">[\s\S]*$/,'')}));
   const elapsed = Math.max(0, (ctNow() - c.startAt)/1000);
   const sp = ctParse(c.scope);
   const cfg = {id: sp ? 'ct-'+sp.id : c.scope==='all' ? st.id+'all' : st.id+c.scope, title:`🏔 課堂競賽・${g} 組`, stage:st, fixed:qs, examFixed:true,

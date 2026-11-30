@@ -2560,12 +2560,35 @@ function ctPost(obj){
 }
 function ctStop(){ if(CT.poll){ clearInterval(CT.poll); CT.poll=null; } }
 function ctNow(){ return Date.now() + CT.offset; }
+// 範圍代碼：all／會考題組代號／U:單元:題數／M:合併關:題數
+function ctParse(scope){ const m = /^([UM]):([^:]+):(\d+)$/.exec(scope||''); return m ? {kind:m[1], id:m[2], n:+m[3]} : null; }
+function ctSeeded(seedStr, fn){
+  let h = 1779033703; for(const ch of seedStr){ h = Math.imul(h ^ ch.charCodeAt(0), 3432918353); h = h<<13 | h>>>19; }
+  let a = h>>>0; const orig = Math.random;
+  Math.random = ()=>{ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1 | a); t = t + Math.imul(t ^ t>>>7, 61 | t) ^ t; return ((t ^ t>>>14)>>>0) / 4294967296; };
+  try { return fn(); } finally { Math.random = orig; }
+}
+const CT_QCACHE = {};
 function ctQuestions(c){
+  const sp = ctParse(c.scope);
+  if(sp){
+    const ck = c.code + '|' + c.scope;
+    if(!CT_QCACHE[ck]){
+      const units = sp.kind==='U' ? [sp.id] : (findStage(s=>s.id===sp.id)||{units:[]}).units;
+      const gens = units.filter(u=>U[u]).flatMap(u=>U[u].gens.map(g=>({g,u})));
+      CT_QCACHE[ck] = gens.length ? ctSeeded(ck, ()=>buildRound({gens}, sp.n)) : [];
+    }
+    return CT_QCACHE[ck];
+  }
   const st = examStage(c.mod);
   const parts = c.scope==='all' ? st.parts : [c.scope];
   return EXAM.filter(e=>parts.includes(e.grp)).map(examQ);
 }
-function ctScopeName(c){ return `${MODULES[c.mod].title}・${c.scope==='all'?(MODULES[c.mod].examName||'會考題')+'全部':EXAM_GRP[c.scope]}`; }
+function ctScopeName(c){
+  const sp = ctParse(c.scope);
+  if(sp) return `${MODULES[c.mod].title}・${sp.kind==='U' ? (U[sp.id]||{}).title : (findStage(s=>s.id===sp.id)||{}).title}`;
+  return `${MODULES[c.mod].title}・${c.scope==='all'?(MODULES[c.mod].examName||'會考題')+'全部':EXAM_GRP[c.scope]}`;
+}
 function ctRank(list){
   return [...list].sort((a,b)=> (b.correct-a.correct) || ((b.done?1:0)-(a.done?1:0)) || ((a.done&&b.done)?(a.secs-b.secs):(b.answered-a.answered)) || ((a.secs||0)-(b.secs||0)));
 }
@@ -2628,7 +2651,8 @@ function ctStart(c, g){
   const st = examStage(c.mod);
   const qs = shuffle(ctQuestions(c)).map(ctShuffleOpts);
   const elapsed = Math.max(0, (ctNow() - c.startAt)/1000);
-  const cfg = {id: c.scope==='all' ? st.id+'all' : st.id+c.scope, title:`🏔 課堂競賽・${g} 組`, stage:st, fixed:qs, examFixed:true,
+  const sp = ctParse(c.scope);
+  const cfg = {id: sp ? 'ct-'+sp.id : c.scope==='all' ? st.id+'all' : st.id+c.scope, title:`🏔 課堂競賽・${g} 組`, stage:st, fixed:qs, examFixed:true,
     contest:{code:c.code, group:g, mins:c.mins, late:elapsed}};
   runQuiz(cfg);
   ctStop();
@@ -2688,19 +2712,25 @@ function contestTeacher(pin){
     <label style="margin-left:10px">冊別 <select id="cmod">${MODULES.map((m,i)=>`<option value="${i}" ${i===CTT.mod?'selected':''}>${m.title}</option>`).join('')}</select></label>
     <label style="margin-left:10px">範圍 <select id="cscope"></select></label>
     <label style="margin-left:10px">班級 <select id="ccls"><option value="">不限</option>${CONFIG.CLASSES.map(c=>`<option>${c}</option>`).join('')}</select></label>
+    <label style="margin-left:10px" id="cnwrap">題數 <input id="cn" type="number" value="15" min="5" max="40" style="width:56px"> 題</label>
     <label style="margin-left:10px">限時 <input id="cmins" type="number" value="10" min="1" style="width:56px"> 分鐘</label>
     <div class="toolbar"><button class="btn red" id="cnew">建立競賽</button><button class="btn ghost" id="copen">打開目前的競賽看板</button></div>
     <div id="cmsg" class="sub"></div>
     <p class="sub">流程：建立競賽 → 學生按地圖上的「🏔 課堂競賽」選組別加入 → 老師按「開始比賽」→ 全班同時作答，看板即時顯示四座山的登山進度。<br>
-    一次只能有一場競賽；建立新的一場會取代舊的。題目用「會考挑戰」的題庫，<b>每位學生的題目順序與選項順序都不一樣</b>。學生選錯組別：比賽開始前可自己換組；也可以由老師在看板上按該生的「退出」，請他重新選組（比賽中退出也能重新加入）。</p></div>`;
-  const fill = ()=>{ const m=+document.getElementById('cmod').value; CTT.mod=m; const st=examStage(m);
-    document.getElementById('cscope').innerHTML = `<option value="all">全部（${EXAM.filter(e=>st.parts.includes(e.grp)).length} 題）</option>` + st.parts.map(k=>`<option value="${k}">${EXAM_GRP[k]}（${EXAM.filter(e=>e.grp===k).length} 題）</option>`).join(''); };
-  fill(); document.getElementById('cmod').onchange = fill;
+    一次只能有一場競賽；建立新的一場會取代舊的。範圍可選「會考挑戰／段考模擬」的固定題目，也可選任一單元或合併練習（例如解釋、課文重組、成語區），由系統出題、全班同一組題目。<b>每位學生的題目順序與選項順序都不一樣</b>。學生選錯組別：比賽開始前可自己換組；也可以由老師在看板上按該生的「退出」，請他重新選組（比賽中退出也能重新加入）。</p></div>`;
+  const fill = ()=>{ const m=+document.getElementById('cmod').value; CTT.mod=m; const st=examStage(m); const en = MODULES[m].examName||'會考挑戰';
+    const secs = MODULES[m].sections.map(sec=>{ const ops = sec.stages.filter(x=>x.type!=='exam').map(x=> x.type==='learn'
+        ? `<option value="U:${x.u}">${U[x.u].title}</option>` : `<option value="M:${x.id}">★ ${x.title}（${x.desc||''}）</option>`).join('');
+      return ops ? `<optgroup label="${sec.name}（隨機出題，題數自訂）">${ops}</optgroup>` : ''; }).join('');
+    document.getElementById('cscope').innerHTML = `<optgroup label="${en}（固定題目）"><option value="all">${en}全部（${EXAM.filter(e=>st.parts.includes(e.grp)).length} 題）</option>` + st.parts.map(k=>`<option value="${k}">${EXAM_GRP[k]}（${EXAM.filter(e=>e.grp===k).length} 題）</option>`).join('') + `</optgroup>` + secs;
+    showN(); };
+  const showN = ()=>{ document.getElementById('cnwrap').style.display = /^[UM]:/.test(document.getElementById('cscope').value) ? '' : 'none'; };
+  fill(); document.getElementById('cmod').onchange = fill; document.getElementById('cscope').onchange = showN;
   document.getElementById('bk').onclick = ()=>{ ctStop(); teacher(); };
   const msg = t=>{ document.getElementById('cmsg').innerHTML = t; };
   document.getElementById('cnew').onclick = ()=>{
     CTT.pin = document.getElementById('cpin').value;
-    const q = `cset&op=create&pin=${encodeURIComponent(CTT.pin)}&mod=${CTT.mod}&scope=${document.getElementById('cscope').value}&cls=${encodeURIComponent(document.getElementById('ccls').value)}&mins=${+document.getElementById('cmins').value||10}`;
+    const q = `cset&op=create&pin=${encodeURIComponent(CTT.pin)}&mod=${CTT.mod}&scope=${encodeURIComponent(ctScopeVal())}&cls=${encodeURIComponent(document.getElementById('ccls').value)}&mins=${+document.getElementById('cmins').value||10}`;
     msg('建立中…');
     ctGet(q).then(d=>{ if(d.error) return msg('⚠ '+d.error); CTT.c = d.contest; contestBoard(); }).catch(e=>msg('⚠ 連線失敗：'+e));
   };
@@ -2709,6 +2739,7 @@ function contestTeacher(pin){
     ctGet('contest').then(d=>{ if(!d.contest) return msg('目前沒有競賽，請先建立。'); CTT.c=d.contest; contestBoard(); }).catch(e=>msg('⚠ 連線失敗：'+e));
   };
 }
+function ctScopeVal(){ const v = document.getElementById('cscope').value; if(!/^[UM]:/.test(v)) return v; const n = Math.max(5, Math.min(40, +document.getElementById('cn').value||15)); return v+':'+n; }
 function ctSet(op, extra=''){
   return ctGet(`cset&op=${op}&pin=${encodeURIComponent(CTT.pin)}${extra}`).then(d=>{ if(d.error){ alertBox(d.error); return; } CTT.c=d.contest; renderBoard(); });
 }

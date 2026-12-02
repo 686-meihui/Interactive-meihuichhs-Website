@@ -225,6 +225,7 @@ const pick = a => a[rnd(a.length)];
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
 const uniq = a => [...new Set(a)];
 const LT = ['A','B','C','D','E','F'];
+const APP_VERSION = '12/02-A（自動作答偵測）';
 // 意思相同或相近、不能同時出現在選項中的詞語
 const SYN_GROUPS = [['鳳凰于飛','鸞鳳和鳴','龍鳳呈祥'],['推心置腹','開誠布公'],['目光如炬','高瞻遠矚']];
 const synOf = a => (SYN_GROUPS.find(g=>g.includes(a))||[]).filter(x=>x!==a);
@@ -2211,7 +2212,7 @@ function syncMine(){
       SYNC = {state:'ok', n:d.rows.length};
       const srv = {};
       d.rows.forEach(r=>{
-        if(r.mode==='錯題再練' || !r.stage) return;
+        if(String(r.mode).startsWith('錯題再練') || !r.stage) return;
         const id = String(r.stage), total = +r.total||0, correct = +r.correct||0, secs = +r.secs||0;
         const lim = (+r.lim || stageLimit(id)) * 60;
         const ok = total>0 && correct===total && secs<=lim && (+r.leaves||0)<=CONFIG.LEAVE_ALLOW;
@@ -2490,7 +2491,12 @@ function runQuiz(cfg){
   const limitMin = limitFor(cfg); const limitSec = Math.round(limitMin*60 - (cfg.contest ? cfg.contest.late||0 : 0));
   let timerId, finished = false, answeredN = 0;
   let leaves = 0, awaySecs = 0, awayAt = null;
-  cfg._abort = ()=>{ finished = true; clearInterval(timerId); cfg._abort = null; const w=document.getElementById('leavewarn'); if(w) w.remove(); stopGuard(); exitFull(); };
+  // 自動作答偵測：真人用滑鼠／手指點的 click 是 isTrusted；程式觸發的不是，直接呼叫程式則完全沒有 click
+  let tClicks = 0, uClicks = 0, qStart = 0; const qTimes = [];
+  const clickSpy = e => { if(e.isTrusted) tClicks++; else uClicks++; };
+  document.addEventListener('click', clickSpy, true);
+  const lastEnd = +store.get('lt_lastEnd', 0); const startGap = lastEnd ? (t0 - lastEnd)/1000 : null;
+  cfg._abort = ()=>{ document.removeEventListener('click', clickSpy, true); finished = true; clearInterval(timerId); cfg._abort = null; const w=document.getElementById('leavewarn'); if(w) w.remove(); stopGuard(); exitFull(); };
   enterFull();
   document.body.classList.add('quizmode');
   QUIZ_GUARD = {
@@ -2516,7 +2522,7 @@ function runQuiz(cfg){
   function updLeave(){ const el = document.getElementById('lv'); if(el){ el.textContent = leaves ? `🚪 離開 ${leaves} 次` : ''; el.className = 'timer'+(leaves>CONFIG.LEAVE_ALLOW && !cfg.redo?' over':''); } }
   function render(){
     clearInterval(timerId);
-    const q = qs[i];
+    const q = qs[i]; qStart = Date.now();
     const badge = q.tag==='hk' ? '<span class="badge hk">會考題</span>' : q.tag==='rel' ? '<span class="badge rel">相關試題</span>' : q.tag==='y114' ? '<span class="badge y114">114 段考</span>' : '';
     app.innerHTML = `<button class="back" id="bk">← 放棄這回，回地圖</button>
     <div class="qhead"><h2 style="margin:6px 0">${cfg.title}</h2><span><span class="timer" id="lv"></span>　<span class="timer" id="tm"></span></span></div>
@@ -2582,7 +2588,7 @@ function runQuiz(cfg){
     fb.className = 'fb '+(ok?'ok':'no');
     fb.innerHTML = (ok?'<b>✔ 答對了！</b> ':'<b>✘ 再想想：</b>'+(q.multi&&q._mine?`你選的是「${q._mine}」，`:'')+'正確答案是「'+(q.type==='order'||q.multi||q.ansText ? ansTextOf(q) : q.ans.map(a=>q.opts[a]).join('」或「'))+'」。<br>') + (q.exp||'');
     if(ok) score++; else wrong.push(q);
-    answeredN++;
+    answeredN++; qTimes.push((Date.now()-qStart)/1000);
     if(cfg.contest){
       cfg._wrongIdx = cfg._wrongIdx || []; if(!ok) cfg._wrongIdx.push(i);
       ctReport(cfg, answeredN, score, Math.round((Date.now()-t0)/1000), leaves, false);
@@ -2603,7 +2609,13 @@ function runQuiz(cfg){
     const timeOK = secs <= limitSec;
     const official = !cfg.redo;               // 錯題再練不列入過關
     const leaveOK = leaves <= CONFIG.LEAVE_ALLOW;
-    const passed = official && allCorrect && timeOK && leaveOK;
+    document.removeEventListener('click', clickSpy, true); store.set('lt_lastEnd', Date.now());
+    const flags = [];
+    const bot = uClicks > 0 || tClicks < answeredN;
+    if(bot) flags.push('非手動點擊');
+    if(qTimes.length >= 8){ const m = qTimes.reduce((a,b)=>a+b,0)/qTimes.length; const sd = Math.sqrt(qTimes.reduce((a,b)=>a+(b-m)*(b-m),0)/qTimes.length); if(m>0 && sd/m < 0.15) flags.push('每題秒數固定'); }
+    if(startGap!==null && startGap>=0 && startGap<1) flags.push('換關過快');
+    const passed = official && allCorrect && timeOK && leaveOK && !bot;
     let prevBest = null;
     if (official){
       const p = progress[cfg.id] || {tries:0, best:0, n:qs.length, passed:false};
@@ -2612,7 +2624,7 @@ function runQuiz(cfg){
       if(passed && !p.passed){ p.passed=true; p.passSecs=secs; p.passAt=new Date().toISOString(); }
       progress[cfg.id]=p; saveProg();
     }
-    sendRecord({cls:student.cls, seat:student.seat, name:student.name, stage:cfg.id, stageName:cfg.title, mode: cfg.redo?'錯題再練':(cfg.contest?'競賽':'正式'),
+    sendRecord({cls:student.cls, seat:student.seat, name:student.name, stage:cfg.id, stageName:cfg.title, mode: (cfg.redo?'錯題再練':(cfg.contest?'競賽':'正式')) + (flags.length ? '⚠'+flags.join('、') : ''),
       total:qs.length, correct:score, allCorrect, secs, avg, passed, minAvg:limitMin, limitMin, leaves, awaySecs});
     if(cfg.contest){ ctReport(cfg, answeredN, score, secs, leaves, true); return ctResult(cfg, score, qs.length, secs); }
     const nxt = cfg.stage ? nextStage(cfg.stage) : null;
@@ -2620,7 +2632,8 @@ function runQuiz(cfg){
     const near = !passed && official && timeOK && leaveOK && nWrong>0 && nWrong<=2;
     const improved = official && !passed && prevBest!==null && score>prevBest;
     let msg, rule = '';
-    if (passed) msg = `<b class="ok-t">🎉 ${cheerPick('pass')}</b>`;
+    if (bot && official) msg = '<b class="k">⚠ 這一回偵測到不是用手點選的作答，所以不算過關。請自己用滑鼠或手指，一題一題作答。</b>';
+    else if (passed) msg = `<b class="ok-t">🎉 ${cheerPick('pass')}</b>`;
     else if (!official) msg = allCorrect
       ? `<b class="ok-t">🌟 錯題全部練會了！</b>${(cfg.redoRound||1)>1?`（練了 ${cfg.redoRound} 次才全對，很有毅力！）`:''}<br>趁現在記憶最清楚，回去正式挑戰，全對就能過關！`
       : `<b>${['還剩 '+nWrong+' 題不熟，看完詳解再練一次，一定會越來越少！','錯題越練越少了，再一次就能清光！','慢慢來，把下面的詳解讀一遍，再練剩下的 '+nWrong+' 題。'][rnd(3)]}</b>`;
@@ -2674,7 +2687,7 @@ function teacherColumns(){
   return cols;
 }
 function teacher(){
-  app.innerHTML = `<button class="back" id="bk">← 回學生登入</button><h2>老師端・過關總表</h2>
+  app.innerHTML = `<button class="back" id="bk">← 回學生登入</button><h2>老師端・過關總表 <span class="sub" style="font-size:13px;font-weight:400">網站版本 ${APP_VERSION}</span></h2>
   <div class="card"><label>老師密碼 <input id="pin" type="password" style="width:140px"></label>
   <label style="margin-left:10px">冊別 <select id="tmod">${MODULES.map((m,i)=>`<option value="${i}" ${i===tMod?'selected':''}>${m.title}</option>`).join('')}</select></label>
   <label style="margin-left:10px">班級 <input id="fcls" placeholder="全部" style="width:80px"></label>
@@ -2792,12 +2805,35 @@ function loadTeacher(){
     lastRows = d.rows; renderTeacher(d.rows);
   }).catch(e=>{ msg.textContent = '⚠ 讀取失敗：'+e; });
 }
+// 依全部紀錄找出疑似自動作答的學生
+function suspectMap(rows){
+  const by = {};
+  rows.forEach(r=>{ const k = r.cls+'-'+r.seat; (by[k] = by[k] || []).push(r); });
+  const out = {};
+  Object.entries(by).forEach(([k, rs])=>{
+    const why = [];
+    const flagged = rs.filter(r=>String(r.mode).includes('⚠'));
+    const bot = flagged.filter(r=>String(r.mode).includes('非手動點擊')).length;
+    if(bot) why.push(`偵測到非手動點擊 ${bot} 次`);
+    const reg = flagged.filter(r=>String(r.mode).includes('每題秒數固定')).length;
+    if(reg >= 3) why.push(`每題秒數固定得不自然 ${reg} 回`);
+    // 換到「不同關卡」時，從上一關交卷到下一關開始的空檔（正常要看結果、按下一關、按開始，通常十幾秒以上）
+    const f = rs.filter(r=>String(r.mode).startsWith('正式') && r.t).map(r=>({t:new Date(r.t).getTime(), st:r.stage, secs:+r.secs})).sort((a,b)=>a.t-b.t);
+    const gaps = [];
+    for(let i=1;i<f.length;i++){ if(f[i].st===f[i-1].st) continue; const g = (f[i].t - f[i-1].t)/1000 - f[i].secs; if(g>-1 && g<300) gaps.push(g); }
+    if(gaps.length >= 8){ const sg = gaps.slice().sort((a,b)=>a-b); const med = sg[Math.floor(sg.length/2)];
+      if(med < 2) why.push(`換關空檔中位數只有 ${med.toFixed(1)} 秒（${gaps.length} 次換關中 ${gaps.filter(x=>x<2).length} 次不到 2 秒），手動操作很難這麼快`); }
+    if(why.length) out[k] = why;
+  });
+  return out;
+}
 function renderTeacher(rows){
   const fcls = document.getElementById('fcls').value.trim();
   const lim = id => stageLimit(id) * 60;
   const cols = teacherColumns();
   const S = {};
-  rows.filter(r=>r.mode!=='錯題再練').forEach(r=>{
+  const SUS = suspectMap(rows);
+  rows.filter(r=>!String(r.mode).startsWith('錯題再練')).forEach(r=>{
     const key = r.cls+'-'+r.seat; if(fcls && String(r.cls)!==fcls) return;
     const s = S[key] = S[key] || {cls:r.cls, seat:+r.seat, name:r.name, st:{}};
     s.name = r.name;
@@ -2810,14 +2846,17 @@ function renderTeacher(rows){
   });
   const list = Object.values(S).sort((a,b)=> String(a.cls).localeCompare(String(b.cls)) || a.seat-b.seat);
   if(!list.length){ document.getElementById('tout').innerHTML='<div class="card">目前沒有紀錄。</div>'; return; }
-  let h = `<div class="card legend2"><b>圖例：</b><span class="cell ok">✔ 2:15</span> 全對過關（括號內第幾回才過）
+  const susList = list.filter(s=>SUS[s.cls+'-'+s.seat]);
+  let h = susList.length ? `<div class="card" style="border-left:5px solid #c0392b"><b>⚠ 可能用程式自動作答，建議請他當面再做一關：</b><br>${susList.map(s=>`${s.cls} 班 ${s.seat} 號 ${s.name}：${SUS[s.cls+'-'+s.seat].join('；')}`).join('<br>')}</div>` : '';
+  h += `<div class="card legend2"><b>圖例：</b><span class="cell ok">✔ 2:15</span> 全對過關（括號內第幾回才過）
   <span class="cell bad">8/10 ×3</span> 尚未過關（最佳成績・練了幾回）
   <span class="cell fast">⏰</span> 曾經全對但超時（不算過關，可能邊看講義邊作答）
-  <span class="cell fast">🚪3</span> 作答中離開頁面的總次數（可能去查答案或玩別的）・滑鼠停在格子上可看詳情</div>
-  <div class="tscroll"><table class="tt"><tr><th>班級</th><th>座號</th><th>姓名</th><th>過關數</th><th title="作答中離開頁面的總次數">離開</th>${cols.map(c=>`<th title="${c.name}">${c.short}</th>`).join('')}</tr>`;
+  <span class="cell fast">🚪3</span> 作答中離開頁面的總次數（可能去查答案或玩別的）
+  <span class="cell bad">⚠</span> 疑似程式自動作答（滑鼠停在上面看原因）・滑鼠停在格子上可看詳情</div>
+  <div class="tscroll"><table class="tt"><tr><th>班級</th><th>座號</th><th>姓名</th><th>過關數</th><th title="作答中離開頁面的總次數">離開</th><th title="疑似程式自動作答">可疑</th>${cols.map(c=>`<th title="${c.name}">${c.short}</th>`).join('')}</tr>`;
   list.forEach(s=>{
     const passN = cols.filter(c=>s.st[c.id]&&s.st[c.id].pass).length;
-    h += `<tr><td>${s.cls}</td><td>${s.seat}</td><td>${s.name}</td><td><b>${passN}</b>/${cols.length}</td><td class="${s.leaves?'cell fast':''}">${s.leaves?'🚪'+s.leaves:''}</td>`;
+    h += `<tr><td>${s.cls}</td><td>${s.seat}</td><td>${s.name}</td><td><b>${passN}</b>/${cols.length}</td><td class="${s.leaves?'cell fast':''}">${s.leaves?'🚪'+s.leaves:''}</td>${SUS[s.cls+'-'+s.seat]?`<td class="cell bad" title="${SUS[s.cls+'-'+s.seat].join('；')}">⚠</td>`:'<td></td>'}`;
     cols.forEach(c=>{
       const x = s.st[c.id];
       if(!x){ h+='<td class="cell"></td>'; return; }
@@ -3125,6 +3164,5 @@ loadBank();
 if(student){ loadStudent(); syncMine(); }
 home();
 </script>
-<div id="ver" style="position:fixed;right:8px;bottom:4px;font-size:12px;color:#a99;pointer-events:none;z-index:1">版本 12/01-C（去年試題刪孟子）</div>
 </body>
 </html>

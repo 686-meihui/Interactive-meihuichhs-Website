@@ -225,7 +225,7 @@ const pick = a => a[rnd(a.length)];
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
 const uniq = a => [...new Set(a)];
 const LT = ['A','B','C','D','E','F'];
-const APP_VERSION = '12/03-A（抬兄不抬我更正）';
+const APP_VERSION = '12/05-A（第三次段考・貼紙重算）';
 // 意思相同或相近、不能同時出現在選項中的詞語
 const SYN_GROUPS = [['鳳凰于飛','鸞鳳和鳴','龍鳳呈祥'],['推心置腹','開誠布公'],['目光如炬','高瞻遠矚']];
 const synOf = a => (SYN_GROUPS.find(g=>g.includes(a))||[]).filter(x=>x!==a);
@@ -2018,7 +2018,7 @@ Y114.forEach(e=>EXAM.push(Object.assign({tag:'y114'}, e)));
 Object.assign(EXAM_GRP, {y1:'第 1～12 題（字音字形、詞義）', y6:'第 13～35 題（與宋元思書、修辭、國學常識）', y4:'第 36～50 題（閱讀題組＋氣候變遷）', y5:'三段蘇東坡相關題（7 題）'});
 const PART_LIMIT = {e4y4: 15};
 
-MODULES.push({
+const MID2_OLD = ({
   id:'mid2', title:'段考課內複習', examName:'段考模擬', src:'曹美惠老師 第五冊第二次段考總複習（選擇題、解釋卷）、翰林版教師手冊備課補充', sub:'第五冊 第二次段考（第四課～自學二）',
   sections:[
    {name:'解釋與課文重組', stages:[
@@ -2041,6 +2041,143 @@ MODULES.push({
      {type:'exam', id:'e4', title:'114 學年度第二次段考（去年試題）', examName:'去年段考',
       intro:'景興國中 114 學年度第一學期九年級第二次段考原卷。去年的自學文章〈范鳳龍〉不在今年範圍，第 49、50 題改成〈有關氣候變遷的難題〉；〈生於憂患死於安樂〉等孟子題目屬於今年第三次段考範圍，已經拿掉（第 8、19～27 題），所以題號會跳號；另外加上去年第三次段考中與〈蘇東坡突圍〉有關的題目。',
       parts:['y1','y6','y4','y5']}]}
+  ]
+});
+// =========================================================
+//        第五冊・第三次段考課內複習（曹美惠老師 三段解釋卷）
+// =========================================================
+const MZ_TEXT = '孟子曰：「舜發於畎畝之中，傅說舉於版築之間，膠鬲舉於魚鹽之中，管夷吾舉於士，孫叔敖舉於海，百里奚舉於市。故天將降大任於是人也，必先苦其心志，勞其筋骨，餓其體膚，空乏其身，行拂亂其所為，所以動心忍性，曾益其所不能。人恆過，然後能改；困於心，衡於慮，而後作；徵於色，發於聲，而後喻。入則無法家拂士，出則無敵國外患者，國恆亡。然後知生於憂患，而死於安樂也。」';
+const MZ_PIECES = ['舜發於畎畝之中','傅說舉於版築之間','膠鬲舉於魚鹽之中','管夷吾舉於士','孫叔敖舉於海','百里奚舉於市',
+  '故天將降大任於是人也','必先苦其心志','勞其筋骨','餓其體膚','空乏其身','行拂亂其所為','所以動心忍性','曾益其所不能',
+  '人恆過','然後能改','困於心','衡於慮','而後作','徵於色','發於聲','而後喻',
+  '入則無法家拂士','出則無敵國外患者','國恆亡','然後知生於憂患','而死於安樂也'];
+// 解釋卷的兩題重組（固定）＋從課文中隨機截取一段來重組
+const MZ_ORDER_FIXED = [
+  {title:'天將降大任', from:6, to:13, note:'先「苦其心志」（心），再「勞其筋骨、餓其體膚、空乏其身」（身），再「行拂亂其所為」（事）；「所以……曾益其所不能」說明目的。'},
+  {title:'人恆過……而死於安樂也', from:14, to:26, note:'個人：「過→改」「困、衡→作」「徵、發→喻」；國家：「入則……出則……國恆亡」；最後歸結「生於憂患，死於安樂」。'}
+];
+function genMzOrder(){
+  return () => {
+    let a, b, title, note = '';
+    if(Math.random() < 0.5){ const f = pick(MZ_ORDER_FIXED); a = f.from; b = f.to; title = f.title; note = f.note; }
+    else { const len = 5 + rnd(3); a = rnd(MZ_PIECES.length - len + 1); b = a + len - 1; title = '課文片段'; }
+    const pieces = MZ_PIECES.slice(a, b + 1);
+    return {type:'order', q:`〈生於憂患死於安樂〉<b>${title}</b>：請依課文順序，依次點選下列句子。`, pieces, ansText:pieces.join('，'), exp:`${pieces.join('，')}${note?'<br>'+note:''}`, key:'mzo'+a+'-'+b};
+  };
+}
+// 解釋（一）：詞句（「」標出要解釋的部分）
+const MZ_GA = [
+  ['空乏其身','使他身家窮困貧乏'],['降大任於「是人」','此人'],['衡於慮','思慮受到阻塞'],['所以動心忍性','用來激勵他的心志，堅忍他的性情'],
+  ['困於心','內心感到困惑、困難'],['舜發於「畎畝」之中','借代田地'],['發於聲','別人的情緒表現在言語中'],['傅說舉於「版築」之間','築牆事宜，借代工地'],
+  ['徵於色','別人的情緒表現在臉色上'],['法家拂士','守法度的大臣和輔政的賢士'],['行拂亂其所為','又使他的所作所為受到阻撓'],['「所以」動心忍性','用以上這些']];
+// 解釋（二）：單字
+const MZ_GB = [
+  ['舜發「於」畎畝之中','從、在'],['「徵」於色','動詞，顯現'],['入「則」無法家拂士','如果、假使'],['法「家」拂士','大夫'],['法家「拂」士','通「弼」，輔佐'],
+  ['舜「發」於畎畝之中','起'],['「行」拂亂其所為','又（＝復，副詞）'],['而後「作」','奮發振作'],['舜發於「畎」畝之中','田間小溝'],['傅說「舉」於版築之間','提拔、任用'],
+  ['管夷吾舉於「士」','獄官，此指借代監獄'],['而後「喻」','動詞，明白'],['行「拂」亂其所為','動詞，違背、違逆'],['百里奚舉於「市」','市場'],['「入」則無法家拂士','國內'],
+  ['生於憂患，「而」死於安樂也','但是、卻'],['徵於「色」','名詞，臉色'],['「曾」益其所不能','通「增」'],['曾「益」其所不能','增加'],['「衡」於慮','通「橫」，阻塞不順'],
+  ['「出」則無敵國外患','國外'],['降大任「於」是人','給'],['生「於」憂患','在']];
+SYN_GROUPS.push(['舜發「於」畎畝之中','生「於」憂患']);
+// 「於」的用法
+const MZ_YU = [
+  ['得之「於」人者太多','從'],['是法不信「於」民也','被'],['苛政猛「於」虎','比'],['己所不欲，勿施「於」人','給'],['千里之行，始「於」足下','從'],
+  ['不汲汲「於」富貴','對於'],['嫁禍「於」人','給'],['子禽問「於」子貢','向'],['「於」事無補','對'],
+  ['舜發「於」畎畝之中','從、在'],['降大任「於」是人','給'],['生「於」憂患','在']];
+const YU_NEAR = {'對於':['對'],'對':['對於'],'從、在':['從','在'],'從':['從、在'],'在':['從、在']};
+const yuClash = (a, b) => a===b || (YU_NEAR[a]||[]).includes(b);
+function genYu(){
+  return () => {
+    const it = pick(MZ_YU);
+    if(Math.random() < 0.5){
+      const ds = shuffle(uniq(MZ_YU.map(x=>x[1]))).filter(m=>!yuClash(m, it[1])).slice(0,3);
+      return mc(`<span class="big">${it[0]}</span><br>「於」的意思是？`, it[1], ds, `${it[0]}：「於」＝${it[1]}`, {key:'yu1'+it[0]});
+    }
+    const ds = []; shuffle(MZ_YU).forEach(x=>{ if(ds.length<3 && !yuClash(x[1], it[1]) && !ds.some(d=>yuClash(d[1], x[1]))) ds.push(x); });
+    return mc(`下列「於」字，何者解釋為「<b>${it[1]}</b>」？`, it[0], ds.map(x=>x[0]), [it, ...ds].map(x=>`${x[0]}：${x[1]}`).join('<br>'), {key:'yu2'+it[0]});
+  };
+}
+// 孟子思想
+const MZ_IDEA = [
+  ['推己及人','老吾老以及人之老，幼吾幼以及人之幼','尊敬自己的長輩，再推及到別人的長輩；愛護自己的晚輩，再推及到別人的晚輩'],
+  ['反躬自省','行有不得者，皆反求諸己','事情做不成功時，就回過頭來反省自己'],
+  ['持之以恆','有為者譬若掘井，掘井九仞而不及泉，猶為棄井也','做事就像挖井，挖到六、七丈深還沒見到泉水就停止，仍然是一口廢井'],
+  ['以民為本','民為貴，社稷次之，君為輕','百姓最重要，國家在其次，國君分量最輕']];
+const MZ_IDEA_S = [['學習外語沒有捷徑，只有（　）地每天練習，才能看到明顯的進步。','持之以恆'],['如果我們能發揮（　）的精神，多為他人著想，這個社會就會少一點冷漠、多一點溫暖。','推己及人'],
+  ['政府在推行任何新政策時，都應該（　），充分傾聽基層大眾的心聲與需求。','以民為本'],['遇到挫折時，與其一味怨天尤人，不如（　），思考自己有哪些地方需要改進。','反躬自省']];
+function genMzIdea(){
+  return () => {
+    const ideas = MZ_IDEA.map(x=>x[0]);
+    if(Math.random() < 0.55){ const it = pick(MZ_IDEA);
+      return mc(`《孟子》：「<b>${it[1]}</b>」<br>最能呼應哪一種思想？`, it[0], ideas.filter(x=>x!==it[0]), `${it[1]}<br>白話：${it[2]}<br>→ ${it[0]}`, {key:'mi1'+it[0]}); }
+    const s = pick(MZ_IDEA_S);
+    return mc(`${s[0].replace('（　）','（<b>　　</b>）')}<br>括號中最適合填入？`, s[1], ideas.filter(x=>x!==s[1]), `答案：${s[1]}`, {key:'mi2'+s[1]});
+  };
+}
+// 孟子成語、動物成語：[成語, 解釋]，例句：[句子, 答案]
+const MZ_ID = [
+  ['哀莫大於心死','原指人最可悲的是喪失良知、麻木不仁；今指最大的悲哀莫過於對一切絕望，不再有任何情感或期待'],
+  ['左右逢源','學道有得，即可得心應手，取用不竭；今指辦事得心應手或處事圓滑'],
+  ['置之死地而後生','置身於沒有退路的境地，勢必拚死向前，才能求得生存'],
+  ['出爾反爾','本指你怎麼對待別人，別人也會怎麼對待你；後比喻言行前後反覆、自相矛盾'],
+  ['揠苗助長','用不當的手段求速成，結果不但無益，反而有害'],
+  ['始作俑者','最初製作人俑來陪葬的人；後比喻首創惡例的人'],
+  ['緣木求魚','比喻用錯方法，徒勞無功'],
+  ['五十步笑百步','犯錯程度較輕的人，譏笑犯錯程度較重的人']];
+const MZ_ID_S = [['你的投籃命中率那麼低，卻常常嘲笑別人投不準，真是（　）。','五十步笑百步'],['憑著靈活的口才與機智，他在各方之間（　），輕鬆化解衝突。','左右逢源'],
+  ['原本潔淨的河川地，如今垃圾堆積如山，幾經追查才知，沒有公德心的遊客是造成這局面的（　）。','始作俑者'],['（　），一旦灰心喪志，生活就變得了無生趣。','哀莫大於心死'],
+  ['有些父母不顧孩子身心發展，安排子女學習各式各樣的才藝，這樣無異是（　）。','揠苗助長'],['鄭星說話總是（　），很少兌現，你對他的承諾不必太當真。','出爾反爾'],
+  ['軍隊在劣勢中仍奮力一搏，正是（　）的最佳寫照。','置之死地而後生'],['想減肥就要節制飲食、多運動，若單靠藥物無疑是（　）。','緣木求魚']];
+const AN_ID = [['巴蛇吞象','比喻人心貪婪無度'],['吉光片羽','比喻殘存的藝術珍品'],['龜鶴延年','祝賀人長壽，祝願健康長久'],
+  ['畫龍點睛','比喻繪畫、作文時，在關鍵的地方加上一筆，使內容更生動有力'],['獨占鰲頭','在某領域具有壓倒性的地位'],['鳳毛麟角','比喻稀有罕見的人或事物']];
+const AN_PASSAGE = '這場拍賣會展出的稀世瓷器，堪稱中國藝術史上的（甲），受到全球收藏家矚目。其中一件刻有神獸紋飾的北宋定窯作品，因具有（乙）的寓意，秦老闆有意作為高堂壽禮。然而工藝如此精湛的古物，在當今市場中實屬（丙），現場競價聲此起彼落，最終秦老闆以天價（丁），購得這件傳世珍寶。';
+const AN_BLANK = [['甲','吉光片羽','殘存的藝術珍品'],['乙','龜鶴延年','作為高堂壽禮，祝賀長壽'],['丙','鳳毛麟角','精湛的古物稀有罕見'],['丁','獨占鰲頭','以天價勝過所有競標者']];
+function genSentence(S, pool, tag){
+  return () => { const s = pick(S); const ds = sampleDistinct(pool.map(x=>x[0]).filter(x=>x!==s[1]), 3);
+    return mc(`${s[0].replace('（　）','（<b>　　</b>）')}<br>括號中最適合填入哪一個成語？`, s[1], ds, `${s[1]}：${(pool.find(x=>x[0]===s[1])||[])[1]||''}`, {key:tag+s[1]}); };
+}
+function genAnBlank(){
+  return () => { const b = pick(AN_BLANK); const ds = sampleDistinct(AN_ID.map(x=>x[0]).filter(x=>x!==b[1]), 3);
+    return mc(`<div class="psg">${AN_PASSAGE.replace(/（([甲乙丙丁])）/g, (m,x)=> x===b[0] ? '（<b>　'+x+'　</b>）' : '（'+x+'）')}</div>（${b[0]}）最適合填入哪一個成語？`, b[1], ds,
+      `（${b[0]}）${b[1]}：${b[2]}。<br>${AN_BLANK.map(x=>`（${x[0]}）${x[1]}`).join('　')}`, {key:'anb'+b[0]}); };
+}
+const idGroup = list => genGroup(list, c=>`「<b>${c}</b>」是哪一個成語？`, a=>`<span class="big">${a}</span><br>的意思是？`, it=>`${it[0]}：${it[1]}`);
+
+const R5 = {};
+R5.j1 = () => `<h3>〈生於憂患死於安樂〉　《孟子．告子下》</h3><div class="letter" style="font-size:17px;line-height:2.2">${MZ_TEXT}</div>
+${tableHTML(['段落','重點'],[['舉例','舜、傅說、膠鬲、管夷吾、孫叔敖、百里奚六人，都從艱困、卑微中被任用'],['天將降大任','苦其心志（心）→勞其筋骨、餓其體膚、空乏其身（身）→行拂亂其所為（事）；目的：所以動心忍性，曾益其所不能'],['個人','人恆過，然後能改；困於心，衡於慮，而後作；徵於色，發於聲，而後喻'],['國家','入則無法家拂士，出則無敵國外患者，國恆亡'],['結論','然後知生於憂患，而死於安樂也']])}
+<div class="tip">練習時，請依課文順序一句一句點選；點錯可以按「重來」。</div>`;
+R5.j2 = () => `<h3>〈生於憂患死於安樂〉解釋（一）詞句</h3>${tableHTML(['詞句','解釋'], MZ_GA.map(x=>[`<b>${x[0]}</b>`, x[1]]))}`;
+R5.j3 = () => `<h3>〈生於憂患死於安樂〉解釋（二）單字</h3>${tableHTML(['字（「」內）','解釋'], MZ_GB.map(x=>[`<b>${x[0]}</b>`, x[1]]))}
+<div class="tip">注意一字多義：法家「拂」士（通「弼」，輔佐） vs 行「拂」亂其所為（違背）；「入」＝國內、「出」＝國外。</div>`;
+R5.j4 = () => `<h3>「於」的用法</h3>${tableHTML(['句子','「於」的意思'], MZ_YU.map(x=>[`<b>${x[0]}</b>`, x[1]]))}
+<div class="tip">判斷方法：把意思代進句子讀讀看。例如「苛政猛於虎」＝苛政比老虎還兇猛，所以「於」＝比。</div>`;
+R5.j5 = () => `<h3>孟子思想</h3>${tableHTML(['思想','《孟子》原文','白話'], MZ_IDEA.map(x=>[`<b>${x[0]}</b>`, x[1], x[2]]))}`;
+R5.j6 = () => `<h3>出自《孟子》的成語</h3>${tableHTML(['成語','意思'], MZ_ID.map(x=>[`<b>${x[0]}</b>`, x[1]]))}`;
+R5.j7 = () => `<h3>動物成語</h3>${tableHTML(['成語','意思'], AN_ID.map(x=>[`<b>${x[0]}</b>`, x[1]]))}
+<h3>短文填空</h3><div class="psg">${AN_PASSAGE}</div>${tableHTML(['空格','答案','線索'], AN_BLANK.map(x=>[x[0], `<b>${x[1]}</b>`, x[2]]))}`;
+
+Object.assign(U, {
+ j1:{title:'生於憂患死於安樂：課文重組', desc:'依課文順序點選句子', read:R5.j1, gens:[genMzOrder()]},
+ j2:{title:'生於憂患死於安樂：解釋（一）詞句', desc:'空乏其身、衡於慮、法家拂士…', read:R5.j2,
+   gens:[genGroup(MZ_GA, c=>`「<b>${c}</b>」是哪一個詞句的解釋？`, a=>`<span class="big">${a}</span><br>的解釋是？`, it=>`${it[0]}：${it[1]}`)]},
+ j3:{title:'生於憂患死於安樂：解釋（二）單字', desc:'發、舉、士、喻、拂、曾、益、衡…', read:R5.j3,
+   gens:[genGroup(MZ_GB, c=>`「<b>${c}</b>」是哪一個字的解釋？`, a=>`<span class="big">${a}</span><br>「」內的字是什麼意思？`, it=>`${it[0]}：${it[1]}`)]},
+ j4:{title:'「於」的用法', desc:'從、被、比、給、對於、向、對、在', read:R5.j4, gens:[genYu()]},
+ j5:{title:'孟子思想', desc:'以民為本、持之以恆、反躬自省、推己及人', read:R5.j5, gens:[genMzIdea()]},
+ j6:{title:'出自《孟子》的成語', desc:'左右逢源、緣木求魚、揠苗助長…', read:R5.j6, gens:[idGroup(MZ_ID), genSentence(MZ_ID_S, MZ_ID, 'mzs'), genSentence(MZ_ID_S, MZ_ID, 'mzs')]},
+ j7:{title:'動物成語', desc:'鳳毛麟角、吉光片羽、龜鶴延年…', read:R5.j7, gens:[idGroup(AN_ID), idGroup(AN_ID), genAnBlank()]}
+});
+MODULES.push({
+  id:'mid3', title:'段考課內複習', src:'曹美惠老師 第三次段考解釋卷', sub:'第五冊 第三次段考',
+  sections:[
+   {name:'生於憂患死於安樂', stages:[
+     {type:'learn', u:'j1'}, {type:'learn', u:'j2'}, {type:'learn', u:'j3'}, {type:'learn', u:'j4'},
+     {type:'mix', id:'q1', title:'合併練習①', desc:'課文重組＋解釋＋「於」（單元 1～4）', units:['j1','j2','j3','j4']}]},
+   {name:'孟子思想與成語', stages:[
+     {type:'learn', u:'j5'}, {type:'learn', u:'j6'}, {type:'learn', u:'j7'},
+     {type:'mix', id:'q2', title:'合併練習②', desc:'孟子思想＋成語（單元 5～7）', units:['j5','j6','j7']}]},
+   {name:'總複習', stages:[
+     {type:'mix', id:'q3', title:'段考總複習', desc:'單元 1～7 全部混合', units:['j1','j2','j3','j4','j5','j6','j7']}]}
   ]
 });
 
@@ -2190,7 +2327,13 @@ const CONFIG = {
   LEAVE_ALLOW: 0,         // 作答中可以離開頁面幾次仍算過關（0＝只要離開就不算過關）
   LEAVE_MIN_SEC: 5,       // 離開幾秒以上才算一次（避免系統通知等誤判）
   FULLSCREEN: true,       // 開始作答時自動進入全螢幕（手機或部分平板不支援，會自動略過）
-  CLASSES: ['906','910','915']   // 班級選單；留空陣列 [] 則改為自由輸入
+  CLASSES: ['906','910','915'],  // 班級選單；留空陣列 [] 則改為自由輸入
+  // ---- 努力貼紙（換平時成績）----
+  STICKER_SINCE: '2026-12-05',    // 這一次段考期程的開始日；換新期程時改這個日期，貼紙就從 0 重新累積
+  STICKER_PER_POINT: 50,          // 幾張貼紙換 1 分
+  STICKER_MAX_POINTS: 5,          // 一個段考期程最多換幾分
+  STICKER_PER_STAGE_DAY: 3,       // 同一關、同一天最多拿幾張（防止灌次數）
+  STICKER_MIN_RATE: 0.6           // 這一回答對比例至少多少才有貼紙
 };
 
 // =========================================================
@@ -2228,12 +2371,16 @@ function syncMine(){
         if(x.passed && (!p.passed || x.passSecs < (p.passSecs||1e9))){ p.passed = true; p.passSecs = x.passSecs; }
         progress[id] = p;
       });
+      if(d.rows.some(r=>r.t)){   // 新版 Apps Script 會附上時間，貼紙以雲端紀錄為準
+        stkLog = d.rows.map(r=>({t:r.t, stage:r.stage, mode:r.mode, total:r.total, correct:r.correct}));
+        store.set('lt_stk_'+sid(), stkLog);
+      }
       saveProg();
       if(document.getElementById('swap')) home();   // 正在看地圖時，馬上更新畫面
     }).catch(()=>{ SYNC = {state:'fail', n:0}; if(document.getElementById('swap')) home(); });
 }
 function sid(){ return student ? `${student.cls}-${student.seat}` : 'guest'; }
-function loadStudent(){ progress = store.get('lt_prog_'+sid(), {}); readDone = store.get('lt_read_'+sid(), {}); }
+function loadStudent(){ progress = store.get('lt_prog_'+sid(), {}); readDone = store.get('lt_read_'+sid(), {}); stkLog = store.get('lt_stk_'+sid(), []); }
 function saveProg(){ store.set('lt_prog_'+sid(), progress); store.set('lt_read_'+sid(), readDone); }
 let numbering = {};
 MODULES.forEach(M=>{ let i=0; M.sections.forEach(s=>s.stages.forEach(st=>{ if(st.type==='learn') numbering[st.u]=++i; })); });
@@ -2339,12 +2486,12 @@ function home(){
   <div class="tabs">${MODULES.map((m,i)=>`<button class="tab ${i===curMod?'on':''}" data-mod="${i}">${m.title}</button>`).join('')}<button class="tab contestbtn" id="ctjoin">🏔 課堂競賽</button></div>
   <div class="card how"><span>👤 <b>${student.cls} 班 ${student.seat} 號 ${student.name}</b></span>
   <span>已過關 <b>${done}</b> / ${totalN} 關</span>
-  <span>🏅 努力貼紙 <b>${stickerCount()}</b> 張</span>
+  <span>🏅 努力貼紙 <b>${stickerCount()}</b> 張（可換平時成績 <b>${stickerPoints(stickerCount())}</b> 分）</span>
   <span class="sub">${{loading:'☁️ 正在取回紀錄…', ok:`☁️ 已取回雲端紀錄 ${SYNC.n} 筆`, old:'⚠ 無法取回紀錄：請老師確認 Apps Script 已「部署新版本」', fail:'⚠ 網路連線失敗，暫時無法取回紀錄'}[SYNC.state]||''}</span>
   <button class="btn ghost small" id="swap" style="margin-left:auto">換人登入</button></div>
   <div class="card how"><b>闖關方式：</b><span class="chip learn">📖 單元</span>先閱讀重點，再分項練習
-  <span>→</span><span class="chip mix">🔀 合併</span>混合複習 <span>→</span><span class="chip exam">🏆 ${M.examName||'會考'}</span>挑戰${M.examName?'全卷':'真題'}
-  <span>｜每回 ${CONFIG.ROUND_N} 題，<b>全對</b>且在 <b>${CONFIG.LIMIT_MIN} 分鐘內</b>完成才算過關（${M.examName||'會考'}每組 ${CONFIG.EXAM_LIMIT_MIN} 分鐘）；作答中離開頁面也不算過關</span></div>
+  <span>→</span><span class="chip mix">🔀 合併</span>混合複習 ${exs.length?`<span>→</span><span class="chip exam">🏆 ${M.examName||'會考'}</span>挑戰${M.examName?'全卷':'真題'}`:''}
+  <span>｜每回 ${CONFIG.ROUND_N} 題，<b>全對</b>且在 <b>${CONFIG.LIMIT_MIN} 分鐘內</b>完成才算過關${exs.length?`（${M.examName||'會考'}每組 ${CONFIG.EXAM_LIMIT_MIN} 分鐘）`:''}；作答中離開頁面也不算過關</span></div>
   ${CONFIG.GAS_URL?'':'<div class="warn">（尚未設定成績回傳網址：成績只會存在這台電腦。）</div>'}`;
   M.sections.forEach(sec=>{
     h += `<div class="section-title">— ${sec.name} —</div><div class="path">`;
@@ -2463,11 +2610,33 @@ function cheerPick(kind, vars={}){
   store.set(key, [k, ...recent].slice(0, keep));
   return list[k].replace('{w}', vars.w ?? '').replace('{s}', vars.s ?? '');
 }
-function stickerCount(){ return Object.values(progress).reduce((a,p)=>a+(p.tries||0),0); }
-function stickerHTML(){
-  const n = stickerCount(); const em = STICKERS[(n*7)%STICKERS.length];
-  const mile = n>0 && n%10===0 ? `<div class="mile">🎉 收集滿 ${n} 張努力貼紙！你真的很努力！</div>` : '';
-  return `<div class="sticker"><span class="stk">${em}</span><div><b>努力貼紙 +1</b>（累積 ${n} 張）<br>${cheerPick('effort')}</div></div>${mile}`;
+// 努力貼紙：只算這次段考期程（STICKER_SINCE 之後）的正式作答；答對要達一定比例；同一關同一天有上限；偵測到非手動點擊不算
+const dayOf = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString('sv'); };   // YYYY-MM-DD（本地時間）
+function stickerQualify(r){
+  const mode = String(r.mode||''); const total = +r.total||0, correct = +r.correct||0;
+  return mode.startsWith('正式') && !mode.includes('非手動') && total>0 && correct/total >= CONFIG.STICKER_MIN_RATE
+    && dayOf(r.t) >= CONFIG.STICKER_SINCE;
+}
+function stickerTally(rows){   // rows：{t, stage, mode, total, correct}
+  const per = {}; rows.filter(stickerQualify).forEach(r=>{ const k = dayOf(r.t)+'|'+r.stage; per[k] = (per[k]||0) + 1; });
+  return Object.values(per).reduce((a,n)=>a+Math.min(n, CONFIG.STICKER_PER_STAGE_DAY), 0);
+}
+const stickerPoints = n => Math.min(CONFIG.STICKER_MAX_POINTS, Math.floor(n / CONFIG.STICKER_PER_POINT));
+let stkLog = [];
+function stickerCount(){ return stickerTally(stkLog); }
+function stickerHTML(rec){
+  const before = stickerCount(); stkLog.push(rec); store.set('lt_stk_'+sid(), stkLog);
+  const n = stickerCount(); const got = n > before;
+  const pts = stickerPoints(n), cap = CONFIG.STICKER_MAX_POINTS;
+  const toNext = pts>=cap ? '' : `，再 ${CONFIG.STICKER_PER_POINT - n % CONFIG.STICKER_PER_POINT} 張可多換 1 分`;
+  if(!got){
+    const why = !stickerQualify(rec) ? `這一回答對不到 ${Math.round(CONFIG.STICKER_MIN_RATE*10)} 成，沒有貼紙；認真看題目再試一次！`
+      : `今天這一關已經拿滿 ${CONFIG.STICKER_PER_STAGE_DAY} 張貼紙了，換一關練習，或明天再來！`;
+    return `<div class="sticker"><span class="stk">📒</span><div><b>這回沒有貼紙</b>（累積 ${n} 張）<br>${why}</div></div>`;
+  }
+  const em = STICKERS[(n*7)%STICKERS.length];
+  const mile = n % CONFIG.STICKER_PER_POINT === 0 && pts<=cap ? `<div class="mile">🎉 集滿 ${n} 張努力貼紙，可以換平時成績 ${pts} 分了！</div>` : '';
+  return `<div class="sticker"><span class="stk">${em}</span><div><b>努力貼紙 +1</b>（累積 ${n} 張，可換 ${pts} 分${pts>=cap?'，已達本次上限':toNext}）<br>${cheerPick('effort')}</div></div>${mile}`;
 }
 
 // ---------- 作答保護：禁止複製、偵測離開頁面 ----------
@@ -2654,7 +2823,7 @@ function runQuiz(cfg){
       ${cfg.readUid?'<button class="btn ghost" id="reread">回去讀重點</button>':''}
       ${nxt && passed?'<button class="btn ghost" id="next">下一關 →</button>':''}
     </div>
-    ${official?stickerHTML():''}
+    ${official?stickerHTML({t:new Date().toISOString(), stage:cfg.id, mode:(cfg.contest?'競賽':'正式')+(flags.length?'⚠'+flags.join('、'):''), total:qs.length, correct:score}):''}
     ${wrong.length?`<div class="wronglist"><h3>錯題整理</h3><ol>${wrong.map(q=>`<li>${stripBig(q.q)}<br><b class="k">答案：${q.ansText || q.ans.map(a=>q.opts[a]).join('／')}</b><br><span class="sub">${q.exp||''}</span></li>`).join('')}</ol></div>`:''}
     </div>`;
     window.scrollTo(0,0);
@@ -2834,6 +3003,8 @@ function renderTeacher(rows){
   const cols = teacherColumns();
   const S = {};
   const SUS = suspectMap(rows);
+  const STK = {}; const byS = {}; rows.forEach(r=>{ (byS[r.cls+'-'+r.seat] = byS[r.cls+'-'+r.seat] || []).push(r); });
+  Object.entries(byS).forEach(([k,rs])=>STK[k] = stickerTally(rs));
   rows.filter(r=>!String(r.mode).startsWith('錯題再練')).forEach(r=>{
     const key = r.cls+'-'+r.seat; if(fcls && String(r.cls)!==fcls) return;
     const s = S[key] = S[key] || {cls:r.cls, seat:+r.seat, name:r.name, st:{}};
@@ -2853,11 +3024,13 @@ function renderTeacher(rows){
   <span class="cell bad">8/10 ×3</span> 尚未過關（最佳成績・練了幾回）
   <span class="cell fast">⏰</span> 曾經全對但超時（不算過關，可能邊看講義邊作答）
   <span class="cell fast">🚪3</span> 作答中離開頁面的總次數（可能去查答案或玩別的）
-  <span class="cell bad">⚠</span> 疑似程式自動作答（滑鼠停在上面看原因）・滑鼠停在格子上可看詳情</div>
-  <div class="tscroll"><table class="tt"><tr><th>班級</th><th>座號</th><th>姓名</th><th>過關數</th><th title="作答中離開頁面的總次數">離開</th><th title="疑似程式自動作答">可疑</th>${cols.map(c=>`<th title="${c.name}">${c.short}</th>`).join('')}</tr>`;
+  <span class="cell bad">⚠</span> 疑似程式自動作答（滑鼠停在上面看原因）・滑鼠停在格子上可看詳情<br>
+  <b>努力貼紙</b>：${CONFIG.STICKER_SINCE} 起的正式作答，答對 ${Math.round(CONFIG.STICKER_MIN_RATE*10)} 成以上得 1 張，同一關同一天最多 ${CONFIG.STICKER_PER_STAGE_DAY} 張；${CONFIG.STICKER_PER_POINT} 張換 1 分，最多 ${CONFIG.STICKER_MAX_POINTS} 分（偵測到非手動點擊不算）。</div>
+  <div class="tscroll"><table class="tt"><tr><th>班級</th><th>座號</th><th>姓名</th><th>過關數</th><th title="作答中離開頁面的總次數">離開</th><th title="疑似程式自動作答">可疑</th><th title="這次段考期程的努力貼紙">貼紙</th><th title="可換平時成績">換分</th>${cols.map(c=>`<th title="${c.name}">${c.short}</th>`).join('')}</tr>`;
   list.forEach(s=>{
     const passN = cols.filter(c=>s.st[c.id]&&s.st[c.id].pass).length;
-    h += `<tr><td>${s.cls}</td><td>${s.seat}</td><td>${s.name}</td><td><b>${passN}</b>/${cols.length}</td><td class="${s.leaves?'cell fast':''}">${s.leaves?'🚪'+s.leaves:''}</td>${SUS[s.cls+'-'+s.seat]?`<td class="cell bad" title="${SUS[s.cls+'-'+s.seat].join('；')}">⚠</td>`:'<td></td>'}`;
+    const stk = STK[s.cls+'-'+s.seat] || 0;
+    h += `<tr><td>${s.cls}</td><td>${s.seat}</td><td>${s.name}</td><td><b>${passN}</b>/${cols.length}</td><td class="${s.leaves?'cell fast':''}">${s.leaves?'🚪'+s.leaves:''}</td>${SUS[s.cls+'-'+s.seat]?`<td class="cell bad" title="${SUS[s.cls+'-'+s.seat].join('；')}">⚠</td>`:'<td></td>'}<td>${stk}</td><td><b>${stickerPoints(stk)}</b></td>`;
     cols.forEach(c=>{
       const x = s.st[c.id];
       if(!x){ h+='<td class="cell"></td>'; return; }
@@ -3049,11 +3222,11 @@ function contestTeacher(pin){
     <div id="cmsg" class="sub"></div>
     <p class="sub">流程：建立競賽 → 學生按地圖上的「🏔 課堂競賽」選組別加入 → 老師按「開始比賽」→ 全班同時作答，看板即時顯示四座山的登山進度。<br>
     一次只能有一場競賽；建立新的一場會取代舊的。範圍可選「會考挑戰／段考模擬」的固定題目，也可選任一單元或合併練習（例如解釋、課文重組、成語區），由系統出題、全班同一組題目。<b>每位學生的題目順序與選項順序都不一樣</b>。學生選錯組別：比賽開始前可自己換組；也可以由老師在看板上按該生的「退出」，請他重新選組（比賽中退出也能重新加入）。</p></div>`;
-  const fill = ()=>{ const m=+document.getElementById('cmod').value; CTT.mod=m; const st=examStage(m); const en = MODULES[m].examName||'會考挑戰';
+  const fill = ()=>{ const m=+document.getElementById('cmod').value; CTT.mod=m; const st=examStage(m) || {parts:[]}; const en = MODULES[m].examName||'會考挑戰';
     const secs = MODULES[m].sections.map(sec=>{ const ops = sec.stages.filter(x=>x.type!=='exam').map(x=> x.type==='learn'
         ? `<option value="U:${x.u}">${U[x.u].title}</option>` : `<option value="M:${x.id}">★ ${x.title}（${x.desc||''}）</option>`).join('');
       return ops ? `<optgroup label="${sec.name}（隨機出題，題數自訂）">${ops}</optgroup>` : ''; }).join('');
-    document.getElementById('cscope').innerHTML = `<optgroup label="${en}（固定題目）"><option value="all">${en}全部（${EXAM.filter(e=>st.parts.includes(e.grp)).length} 題）</option>` + st.parts.map(k=>`<option value="${k}">${EXAM_GRP[k]}（${EXAM.filter(e=>e.grp===k).length} 題）</option>`).join('') + `</optgroup>` + secs;
+    document.getElementById('cscope').innerHTML = (st.parts.length ? `<optgroup label="${en}（固定題目）"><option value="all">${en}全部（${EXAM.filter(e=>st.parts.includes(e.grp)).length} 題）</option>` + st.parts.map(k=>`<option value="${k}">${EXAM_GRP[k]}（${EXAM.filter(e=>e.grp===k).length} 題）</option>`).join('') + `</optgroup>` : '') + secs;
     showN(); };
   const showN = ()=>{ document.getElementById('cnwrap').style.display = /^[UM]:/.test(document.getElementById('cscope').value) ? '' : 'none'; };
   fill(); document.getElementById('cmod').onchange = fill; document.getElementById('cscope').onchange = showN;

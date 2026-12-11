@@ -31,6 +31,16 @@ h3{font-family:var(--serif);font-size:19px;margin:20px 0 8px;color:var(--red)}
 .chip.exam{background:var(--red-soft);color:var(--red)}
 .section-title{font-family:var(--serif);font-size:18px;margin:22px 0 8px;color:var(--muted);letter-spacing:2px}
 .path{display:grid;gap:10px}
+.shelfwrap{max-width:760px;margin:18px auto 8px}
+.shelf{display:flex;justify-content:center;align-items:flex-end;gap:14px;padding:16px 12px 0;min-height:250px;background:linear-gradient(#f3e6cf,#efdfc2);border-radius:10px 10px 0 0;border-bottom:16px solid #8b5e34;box-shadow:inset 0 -6px 10px rgba(0,0,0,.08),0 6px 0 #6e4826;margin-bottom:26px}
+.book{--bc:#8b3a3a;position:relative;width:104px;height:228px;border:none;border-radius:6px 8px 3px 3px;background:linear-gradient(90deg,rgba(0,0,0,.22) 0 7px,rgba(255,255,255,.10) 7px 11px,transparent 11px),var(--bc);color:#fff;display:flex;flex-direction:column;align-items:center;padding:12px 6px 10px;box-shadow:3px 4px 8px rgba(60,40,20,.35);cursor:pointer;transition:transform .15s}
+.book:nth-child(2n){height:214px} .book:nth-child(3n){height:240px}
+.book:hover{transform:translateY(-8px)}
+.book .bno{font-family:var(--serif);font-size:15px;background:rgba(255,255,255,.9);color:var(--bc);border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-weight:700;flex:none}
+.book .btitle{writing-mode:vertical-rl;font-family:var(--serif);font-size:21px;font-weight:700;letter-spacing:3px;margin:10px 0;flex:1;line-height:1.25;border-top:2px solid rgba(255,255,255,.55);border-bottom:2px solid rgba(255,255,255,.55);padding:8px 2px}
+.book .bprog{white-space:nowrap;font-size:12px;background:rgba(0,0,0,.25);border-radius:10px;padding:2px 8px}
+.book.soon{filter:saturate(.35);opacity:.75}
+@media (max-width:600px){ .shelf{gap:5px;min-height:210px;padding:12px 6px 0} .book{width:60px;height:190px} .book:nth-child(2n){height:178px} .book:nth-child(3n){height:198px} .book .btitle{font-size:15px;letter-spacing:0} .book .bno{width:24px;height:24px;font-size:13px} .book .bprog{font-size:10px;padding:1px 5px} }
 .node{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:left;width:100%;color:inherit;transition:transform .08s,box-shadow .15s}
 .node:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(80,60,30,.10)}
 .node .num{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;flex:none;font-family:var(--serif)}
@@ -225,7 +235,7 @@ const pick = a => a[rnd(a.length)];
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
 const uniq = a => [...new Set(a)];
 const LT = ['A','B','C','D','E','F'];
-const APP_VERSION = '12/05-B（孟子標點）';
+const APP_VERSION = '12/11-A（書櫃版面）';
 // 意思相同或相近、不能同時出現在選項中的詞語
 const SYN_GROUPS = [['鳳凰于飛','鸞鳳和鳴','龍鳳呈祥'],['推心置腹','開誠布公'],['目光如炬','高瞻遠矚']];
 const synOf = a => (SYN_GROUPS.find(g=>g.includes(a))||[]).filter(x=>x!==a);
@@ -2424,9 +2434,43 @@ function syncMine(){
 function sid(){ return student ? `${student.cls}-${student.seat}` : 'guest'; }
 function loadStudent(){ progress = store.get('lt_prog_'+sid(), {}); readDone = store.get('lt_read_'+sid(), {}); stkLog = store.get('lt_stk_'+sid(), []); }
 function saveProg(){ store.set('lt_prog_'+sid(), progress); store.set('lt_read_'+sid(), readDone); }
+// =========================================================
+//   書櫃：把原本的冊別重新整理成八本書（關卡代號不變，學生紀錄照常對應）
+// =========================================================
+(function buildBooks(){
+  const L = MODULES.find(m=>m.id==='letters'), B5 = MODULES.find(m=>m.id==='b5'), M3 = MODULES.find(m=>m.id==='mid3');
+  const secOf = (M, name) => M.sections.find(s=>s.name===name);
+  const st = (M, key) => { for(const s of M.sections) for(const x of s.stages) if((x.u||x.id)===key) return x; };
+  const e1 = st(L,'e1'), e2 = st(B5,'e2');
+  const m7 = st(L,'m7'); m7.title = '第四冊總複習';
+  const soon = (no, title, color, note) => ({id:'bk'+no, no, title, color, soon:true, note, sub:'準備中', sections:[]});
+  const BOOKS = [
+    soon(1, '標點符號', '#8b3a3a', '〈生於憂患死於安樂〉的標點練習目前在第八本書「段考提分」。'),
+    Object.assign(soon(2, '文字構造（六書）', '#2f5d62'), {spine:'文字構造'}),
+    soon(3, '字體演變', '#6b4f2a'),
+    {id:'bk4', no:4, title:'書信、柬帖和稱謂', spine:'書信稱謂', color:'#3e5c8a', sub:'書信、信封、便條、稱謂、敬詞與謙詞、柬帖', examName:'會考題',
+     src:'課本第四冊主題專區、麻辣講義 12、課堂簡報、麻辣總複習卷、1～4冊會考模擬試題',
+     sections:[secOf(L,'書信篇'), secOf(L,'稱謂與敬謙篇'), {name:'柬帖', stages:[st(L,'u13'), m7]},
+       {name:'會考試題', stages:[{type:'exam', id:'x4', pid:'e1', title:'書信・稱謂・敬謙詞會考題', parts:['letter','title']}]}]},
+    {id:'bk5', no:5, title:'題辭、對聯', spine:'題辭對聯', color:'#7a5c99', sub:'題辭、對聯', examName:'會考題',
+     src:'課本第四冊主題專區、國文麻辣 單元15（第五冊主題專區）、單元9 季節判讀、單元3 一詞多義、對聯簡報與講義、顏色字與季節節慶人物學習單',
+     sections:[{name:'題辭', stages:['u9','u10','m5','u11','u12','m6'].map(k=>st(L,k))}, secOf(B5,'對聯篇'),
+       {name:'會考試題', stages:[{type:'exam', id:'x5a', pid:'e1', title:'題辭・柬帖會考題', parts:['tici']}, {type:'exam', id:'x5b', pid:'e2', title:'對聯會考題', parts:['dl']}]}]},
+    soon(6, '韻文發展', '#4f7a4a'),
+    {id:'bk7', no:7, title:'歷屆會考', color:'#a0522d', sub:'各主題的會考題與相關試題', examName:'會考挑戰',
+     src:'課本嚴選會考題、麻辣練習題、總複習卷、會考模擬試題', sections:[{name:'第四冊主題', stages:[e1]}, {name:'第五冊主題', stages:[e2]}]},
+    Object.assign({}, M3, {id:'bk8', no:8, title:'段考提分', color:'#b03a2e', sub:M3.sub}),
+    {id:'bk9', no:9, title:'語文常識', color:'#4a6378', sub:'慣用語、歇後語、新聞用語、人物判讀、詠物、顏色的實虛、季節與節慶人物', examName:'會考題',
+     src:'國文麻辣 單元15（第五冊主題專區）、單元9 季節判讀、單元3 一詞多義、顏色字與季節節慶人物學習單',
+     sections:[secOf(B5,'語詞篇'), secOf(B5,'人物與詠物篇'), secOf(B5,'顏色與季節節慶篇'),
+       {name:'會考試題', stages:[{type:'exam', id:'x9', pid:'e2', title:'語詞・人物・詠物・季節會考題', parts:['ci','wu']}]}]}
+  ];
+  MODULES.length = 0; BOOKS.forEach(b=>MODULES.push(b));
+})();
 let numbering = {};
 MODULES.forEach(M=>{ let i=0; M.sections.forEach(s=>s.stages.forEach(st=>{ if(st.type==='learn') numbering[st.u]=++i; })); });
-let curMod = Math.min(store.get('lt_module', 0)||0, MODULES.length-1);
+let curMod = -1;   // -1＝書櫃；進入某本書後為該書的索引
+const pidOf = st => st.pid || st.id;   // 會考題組的過關代號（同一份會考題可以放在不同的書裡）
 function modOf(st){ return MODULES.findIndex(M=>M.sections.some(s=>s.stages.includes(st))); }
 function examStage(mod){ return allStages(mod).find(s=>s.type==='exam'); }
 
@@ -2518,23 +2562,50 @@ function login(note){
   document.getElementById('tch').onclick = teacher;
 }
 
+function bookProgress(i){
+  const all = allStages(i).filter(s=>s.type!=='exam'); const exs = allStages(i).filter(s=>s.type==='exam');
+  const parts = exs.flatMap(x=>x.parts.map(g=>pidOf(x)+g));
+  const ids = uniq([...all.map(stageId), ...parts]);
+  return {done: ids.filter(isPassed).length, total: ids.length};
+}
+function shelf(){
+  const book = (M,i) => { const p = bookProgress(i);
+    return `<button class="book ${M.soon?'soon':''}" data-book="${i}" style="--bc:${M.color}">
+      <span class="bno">${M.no}</span><span class="btitle">${M.spine||M.title}</span>
+      <span class="bprog">${M.soon?'準備中':`${p.done}/${p.total}`}</span></button>`; };
+  let h = `<header class="top"><div class="seal">語</div><div style="flex:1"><h1>語文常識闖關站</h1><div class="sub">國中國文・語文常識書櫃</div></div></header>
+  <div class="card how"><span>👤 <b>${student.cls} 班 ${student.seat} 號 ${student.name}</b></span>
+  <span>🏅 努力貼紙 <b>${stickerCount()}</b> 張（可換平時成績 <b>${stickerPoints(stickerCount())}</b> 分）</span>
+  <span class="sub">${{loading:'☁️ 正在取回紀錄…', ok:`☁️ 已取回雲端紀錄 ${SYNC.n} 筆`, old:'⚠ 無法取回紀錄：請老師確認 Apps Script 已「部署新版本」', fail:'⚠ 網路連線失敗，暫時無法取回紀錄'}[SYNC.state]||''}</span>
+  <button class="btn ghost small" id="swap" style="margin-left:auto">換人登入</button></div>
+  <div class="shelfwrap"><div class="shelf">${MODULES.slice(0,5).map((M,i)=>book(M,i)).join('')}</div>
+  <div class="shelf">${MODULES.slice(5).map((M,i)=>book(M,i+5)).join('')}</div></div>
+  <p class="sub" style="text-align:center">點一本書開始闖關・每本書都有對應的會考試題</p>
+  <div style="text-align:center"><button class="tab contestbtn" id="ctjoin">🏔 課堂競賽</button></div>`;
+  app.innerHTML = h; window.scrollTo(0,0);
+  app.querySelectorAll('[data-book]').forEach(b=>b.onclick=()=>{ curMod=+b.dataset.book; home(); });
+  document.getElementById('ctjoin').onclick = contestEntry;
+  document.getElementById('swap').onclick = ()=>{ student=null; store.set('lt_student', null); login(); };
+}
 function home(){
   if(!student) return login();
+  if(curMod < 0 || !MODULES[curMod]) return shelf();
   const M = MODULES[curMod]; const ex = examStage(curMod);
   const all = allStages(curMod).filter(s=>s.type!=='exam'); const exs = allStages(curMod).filter(s=>s.type==='exam');
-  const done = all.filter(s=>isPassed(stageId(s))).length + exs.reduce((n,x)=>n+x.parts.filter(g=>isPassed(x.id+g)).length, 0);
+  const done = all.filter(s=>isPassed(stageId(s))).length + exs.reduce((n,x)=>n+x.parts.filter(g=>isPassed(pidOf(x)+g)).length, 0);
   const totalN = all.length + exs.reduce((n,x)=>n+x.parts.length, 0);
-  let h = `<header class="top"><div class="seal">語</div><div style="flex:1"><h1>語文常識闖關站</h1><div class="sub">國中國文・${M.title}｜${M.sub}</div></div></header>
-  <div class="tabs">${MODULES.map((m,i)=>`<button class="tab ${i===curMod?'on':''}" data-mod="${i}">${m.title}</button>`).join('')}<button class="tab contestbtn" id="ctjoin">🏔 課堂競賽</button></div>
+  let h = `<header class="top"><div class="seal">語</div><div style="flex:1"><h1>語文常識闖關站</h1><div class="sub">${M.title}｜${M.sub}</div></div></header>
+  <div class="tabs"><button class="tab" id="toshelf">← 回書櫃</button><button class="tab on" style="--bc:${M.color}">📕 第${'一二三四五六七八九十'[M.no-1]}本書・${M.title}</button><button class="tab contestbtn" id="ctjoin">🏔 課堂競賽</button></div>
   <div class="card how"><span>👤 <b>${student.cls} 班 ${student.seat} 號 ${student.name}</b></span>
   <span>已過關 <b>${done}</b> / ${totalN} 關</span>
   <span>🏅 努力貼紙 <b>${stickerCount()}</b> 張（可換平時成績 <b>${stickerPoints(stickerCount())}</b> 分）</span>
   <span class="sub">${{loading:'☁️ 正在取回紀錄…', ok:`☁️ 已取回雲端紀錄 ${SYNC.n} 筆`, old:'⚠ 無法取回紀錄：請老師確認 Apps Script 已「部署新版本」', fail:'⚠ 網路連線失敗，暫時無法取回紀錄'}[SYNC.state]||''}</span>
   <button class="btn ghost small" id="swap" style="margin-left:auto">換人登入</button></div>
-  <div class="card how"><b>闖關方式：</b><span class="chip learn">📖 單元</span>先閱讀重點，再分項練習
+  ${M.soon?'':`<div class="card how"><b>闖關方式：</b><span class="chip learn">📖 單元</span>先閱讀重點，再分項練習
   <span>→</span><span class="chip mix">🔀 合併</span>混合複習 ${exs.length?`<span>→</span><span class="chip exam">🏆 ${M.examName||'會考'}</span>挑戰${M.examName?'全卷':'真題'}`:''}
-  <span>｜每回 ${CONFIG.ROUND_N} 題，<b>全對</b>且在 <b>${CONFIG.LIMIT_MIN} 分鐘內</b>完成才算過關${exs.length?`（${M.examName||'會考'}每組 ${CONFIG.EXAM_LIMIT_MIN} 分鐘）`:''}；作答中離開頁面也不算過關</span></div>
+  <span>｜每回 ${CONFIG.ROUND_N} 題，<b>全對</b>且在 <b>${CONFIG.LIMIT_MIN} 分鐘內</b>完成才算過關${exs.length?`（${M.examName||'會考'}每組 ${CONFIG.EXAM_LIMIT_MIN} 分鐘）`:''}；作答中離開頁面也不算過關</span></div>`}
   ${CONFIG.GAS_URL?'':'<div class="warn">（尚未設定成績回傳網址：成績只會存在這台電腦。）</div>'}`;
+  if(M.soon) h += `<div class="card" style="text-align:center;padding:30px"><div style="font-size:48px">📚</div><h3>這本書正在準備中</h3><p class="sub">老師正在整理教材與歷屆會考試題，完成後就會上架。${M.note?'<br>'+M.note:''}</p></div>`;
   M.sections.forEach(sec=>{
     h += `<div class="section-title">— ${sec.name} —</div><div class="path">`;
     sec.stages.forEach(st=>{
@@ -2544,17 +2615,17 @@ function home(){
       } else if(st.type==='mix'){
         h += `<button class="node mix" data-go="mix:${st.id}"><span class="num">合</span><span><div class="t">${st.title}</div><div class="d">${st.desc}</div></span>${badgeHTML(id)}</button>`;
       } else {
-        const n = st.parts.filter(g=>isPassed(st.id+g)).length, N = st.parts.length;
+        const n = st.parts.filter(g=>isPassed(pidOf(st)+g)).length, N = st.parts.length;
         h += `<button class="node exam" data-go="exam:${st.id}"><span class="num">考</span><span><div class="t">${st.title}</div><div class="d">分 ${N} 組作答，每組全對才過關</div></span><span class="pass ${n===N?'ok':''}">${n===N?'✔ ':''}過關 ${n} / ${N} 組</span></button>`;
       }
     });
     h += `</div>`;
   });
-  h += `<footer>資料來源：${M.src ? M.src : curMod===0?'課本第四冊主題專區、麻辣講義 12、課堂簡報、麻辣總複習卷、1～4冊會考模擬試題':'國文麻辣 單元15（第五冊主題專區）、單元9 季節判讀、單元3 一詞多義、對聯簡報與講義、顏色字與季節節慶人物學習單'}。</footer>`;
+  if(M.src) h += `<footer>資料來源：${M.src}。</footer>`;
   app.innerHTML = h; window.scrollTo(0,0);
   app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ const [t,id]=b.dataset.go.split(':'); if(t==='learn') learn(id); else if(t==='mix') startMix(id); else startExam(findStage(s=>s.id===id)); });
   document.getElementById('ctjoin').onclick = contestEntry;
-  app.querySelectorAll('[data-mod]').forEach(b=>b.onclick=()=>{ curMod=+b.dataset.mod; store.set('lt_module', curMod); home(); });
+  document.getElementById('toshelf').onclick = ()=>{ curMod = -1; home(); };
   document.getElementById('swap').onclick = ()=>{ student=null; store.set('lt_student', null); login(); };
 }
 
@@ -2580,14 +2651,14 @@ function startMix(id){
 function startExam(st){
   st = st || examStage(curMod);
   app.innerHTML = `<button class="back" id="bk">← 回闖關地圖</button><h2>${st.title}</h2>
-  <div class="card"><p>${st.intro || '收錄課本「嚴選會考題」<span class="badge hk">會考題</span>，以及麻辣練習題、總複習卷、會考模擬試題中的相關題目<span class="badge rel">相關試題</span>。'}分成 ${st.parts.length} 組，<b>每組全對</b>且在 <b>${CONFIG.EXAM_LIMIT_MIN} 分鐘內</b>完成才算過關${st.parts.some(g=>PART_LIMIT[st.id+g])?'（閱讀題組 '+Math.max(...st.parts.map(g=>PART_LIMIT[st.id+g]||0))+' 分鐘）':''}。</p>
-  <div class="opts">${st.parts.map(k=>`<button class="opt" data-g="${k}"><b>${EXAM_GRP[k]}</b>　<span class="sub">${EXAM.filter(e=>e.grp===k).length} 題</span>　${isPassed(st.id+k)?'<span class="pass ok">✔ 過關</span>':''}</button>`).join('')}</div></div>`;
+  <div class="card"><p>${st.intro || '收錄課本「嚴選會考題」<span class="badge hk">會考題</span>，以及麻辣練習題、總複習卷、會考模擬試題中的相關題目<span class="badge rel">相關試題</span>。'}分成 ${st.parts.length} 組，<b>每組全對</b>且在 <b>${CONFIG.EXAM_LIMIT_MIN} 分鐘內</b>完成才算過關${st.parts.some(g=>PART_LIMIT[pidOf(st)+g])?'（閱讀題組 '+Math.max(...st.parts.map(g=>PART_LIMIT[pidOf(st)+g]||0))+' 分鐘）':''}。</p>
+  <div class="opts">${st.parts.map(k=>`<button class="opt" data-g="${k}"><b>${EXAM_GRP[k]}</b>　<span class="sub">${EXAM.filter(e=>e.grp===k).length} 題</span>　${isPassed(pidOf(st)+k)?'<span class="pass ok">✔ 過關</span>':''}</button>`).join('')}</div></div>`;
   window.scrollTo(0,0);
   document.getElementById('bk').onclick = home;
   app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{
     const g=b.dataset.g;
     const qs = EXAM.filter(e=>e.grp===g).map(examQ);
-    runQuiz({id:st.id+g, title:(st.examName||MODULES[modOf(st)].examName||'會考挑戰')+'・'+EXAM_GRP[g], stage:st, fixed:qs, examFixed:true});
+    runQuiz({id:pidOf(st)+g, title:(st.examName||MODULES[modOf(st)].examName||'會考挑戰')+'・'+EXAM_GRP[g], stage:st, fixed:qs, examFixed:true});
   });
 }
 
@@ -2888,13 +2959,13 @@ function stripBig(html){ return html.replace(/<div class="(letter|note|invite|po
 // =========================================================
 //                      老師端
 // =========================================================
-let tMod = 0, lastRows = null;
+let tMod = 3, lastRows = null;
 function teacherColumns(){
   const cols = [];
   allStages(tMod).forEach(st=>{
     if(st.type==='learn') cols.push({id:st.u, short:String(numbering[st.u]), name:stageName(st)});
     else if(st.type==='mix') cols.push({id:st.id, short:'合'+'①②③④⑤⑥⑦'[cols.filter(c=>c.short.startsWith('合')).length], name:st.title});
-    else st.parts.forEach((g,k)=>cols.push({id:st.id+g, short:(st.id==='e4'?'去':'考')+(k+1), name:(st.examName||'會考')+'・'+EXAM_GRP[g]}));
+    else st.parts.forEach((g,k)=>cols.push({id:pidOf(st)+g, short:(st.id==='e4'?'去':'考')+(k+1), name:(st.examName||'會考')+'・'+EXAM_GRP[g]}));
   });
   return cols;
 }
@@ -3195,7 +3266,7 @@ function ctStart(c, g){
   const qs = shuffle(ctQuestions(c)).map(ctShuffleOpts).map(q=>Object.assign({}, q, {exp:String(q.exp||'').replace(/<div class="zydict">[\s\S]*$/,'')}));
   const elapsed = Math.max(0, (ctNow() - c.startAt)/1000);
   const sp = ctParse(c.scope);
-  const cfg = {id: sp ? 'ct-'+sp.id : c.scope==='all' ? st.id+'all' : st.id+c.scope, title:`🏔 課堂競賽・${g} 組`, stage:st, fixed:qs, examFixed:true,
+  const cfg = {id: sp ? 'ct-'+sp.id : c.scope==='all' ? pidOf(st)+'all' : pidOf(st)+c.scope, title:`🏔 課堂競賽・${g} 組`, stage:st, fixed:qs, examFixed:true,
     contest:{code:c.code, group:g, mins:c.mins, late:elapsed}};
   runQuiz(cfg);
   ctStop();
@@ -3249,13 +3320,13 @@ function ctBoardList(ps, total, myKey, teacher){
 function fmtClock(s){ s=Math.round(s||0); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
 
 // ---------------- 老師端：投影看板 ----------------
-let CTT = { pin:'', c:null, mod:0 };
+let CTT = { pin:'', c:null, mod:3 };
 function contestTeacher(pin){
   ctStop(); CTT.pin = pin || CTT.pin;
   app.innerHTML = `<button class="back" id="bk">← 回老師端</button><h2>🏔 課堂競賽・建立</h2>
   <div class="card">
     <label>老師密碼 <input id="cpin" type="password" value="${CTT.pin}" style="width:140px"></label>
-    <label style="margin-left:10px">冊別 <select id="cmod">${MODULES.map((m,i)=>`<option value="${i}" ${i===CTT.mod?'selected':''}>${m.title}</option>`).join('')}</select></label>
+    <label style="margin-left:10px">冊別 <select id="cmod">${MODULES.map((m,i)=>m.soon?'':`<option value="${i}" ${i===CTT.mod?'selected':''}>${m.title}</option>`).join('')}</select></label>
     <label style="margin-left:10px">範圍 <select id="cscope"></select></label>
     <label style="margin-left:10px">班級 <select id="ccls"><option value="">不限</option>${CONFIG.CLASSES.map(c=>`<option>${c}</option>`).join('')}</select></label>
     <label style="margin-left:10px" id="cnwrap">題數 <input id="cn" type="number" value="15" min="5" max="40" style="width:56px"> 題</label>

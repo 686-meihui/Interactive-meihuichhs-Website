@@ -42,6 +42,9 @@ h3{font-family:var(--serif);font-size:19px;margin:20px 0 8px;color:var(--red)}
 .book.soon{filter:saturate(.35);opacity:.75}
 @media (max-width:600px){ .shelf{gap:5px;min-height:210px;padding:12px 6px 0} .book{width:60px;height:190px} .book:nth-child(2n){height:178px} .book:nth-child(3n){height:198px} .book .btitle{font-size:15px;letter-spacing:0} .book .bno{width:24px;height:24px;font-size:13px} .book .bprog{font-size:10px;padding:1px 5px} }
 .node.hk{border-color:#e8c9a8;background:#fffaf4} .node.hk .num{color:#fff;font-size:15px}
+.capcard{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,#fff8ec,#fdf1e4);border-left:6px solid #b03a2e}
+.capcd{text-align:center;min-width:150px}.capcd b{display:block;font-size:46px;line-height:1.1;color:#b03a2e;font-family:inherit}.capcd .today{font-size:30px}
+.verse{flex:1;min-width:240px}.vtext{font-size:18px;line-height:1.8;color:#4a3a2a}.vref{text-align:right;color:#8a6a4a;font-size:14px;margin-top:4px}
 .node.hk.paper .num{background:#7a4a2a;font-size:13px} .grade{font-size:18px;margin:6px 0 10px} .gbig{font-size:34px;color:#a0522d;margin-left:6px}
 .node.hk.t0 .num{background:#5f8f5a} .node.hk.t1 .num{background:#c08a2e} .node.hk.t2 .num{background:#b0453a}
 .node.wbook{border:2px dashed #c9a46b;background:#fffdf7} .node.wbook .num{background:#f6ead2;font-size:20px}
@@ -245,7 +248,7 @@ const pick = a => a[rnd(a.length)];
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
 const uniq = a => [...new Set(a)];
 const LT = ['A','B','C','D','E','F'];
-const APP_VERSION = '12/12-B（段考字義・詞成語）';
+const APP_VERSION = '12/13-A（會考倒數・金句）';
 // 意思相同或相近、不能同時出現在選項中的詞語
 const SYN_GROUPS = [['鳳凰于飛','鸞鳳和鳴','龍鳳呈祥'],['推心置腹','開誠布公'],['目光如炬','高瞻遠矚']];
 const synOf = a => (SYN_GROUPS.find(g=>g.includes(a))||[]).filter(x=>x!==a);
@@ -2755,7 +2758,7 @@ function login(note){
   const clsInput = CONFIG.CLASSES.length
     ? `<select id="cls">${CONFIG.CLASSES.map(c=>`<option>${c}</option>`).join('')}</select>`
     : `<input id="cls" placeholder="例：801">`;
-  app.innerHTML = head + `<div class="card login"><h2 style="margin-top:0">請先登入</h2>
+  app.innerHTML = head + capCard() + `<div class="card login"><h2 style="margin-top:0">請先登入</h2>
   ${note?`<div class="tip">${note}</div>`:''}
   <label>班級 ${clsInput}</label>
   <label>座號 <input id="seat" type="number" min="1" max="60" placeholder="例：7"></label>
@@ -2765,6 +2768,7 @@ function login(note){
   <button class="btn red" id="lgo">開始闖關</button>
   <p class="sub">每一關都要<b>全對</b>、在<b>時間內</b>完成，而且作答時<b>不能離開頁面</b>，才算過關喔！${open?'':'<br>第一次登入會請你自己設定密碼；密碼不要告訴別人，忘記了請問老師。'}</p></div>
   <div style="text-align:center"><button class="btn ghost small" id="tch">老師端</button></div>`;
+  bindCap();
   const err = document.getElementById('lerr');
   const showErr = t => { err.textContent = t; err.classList.remove('hidden'); };
   document.getElementById('lgo').onclick = ()=>{
@@ -2793,6 +2797,48 @@ function login(note){
   document.getElementById('tch').onclick = teacher;
 }
 
+// ---------- 會考倒數＋每日金句（登入頁與書櫃頁最上方） ----------
+const CAP = {name:'116 年國中教育會考', start:'2027-05-15', end:'2027-05-16', label:'2027／5／15（六）、5／16（日）'};
+const VERSES = [ // 和合本；每天自動換一句，同一天大家看到同一句
+ ['民數記 6:24-26','願耶和華賜福給你，保護你。願耶和華使他的臉光照你，賜恩給你。願耶和華向你仰臉，賜你平安。'],
+ ['耶利米書 29:11','耶和華說：我知道我向你們所懷的意念是賜平安的意念，不是降災禍的意念，要叫你們末後有指望。'],
+ ['以賽亞書 40:31','但那等候耶和華的必從新得力。他們必如鷹展翅上騰；他們奔跑卻不困倦，行走卻不疲乏。'],
+ ['腓立比書 4:13','我靠著那加給我力量的，凡事都能做。'],
+ ['約書亞記 1:9','你當剛強壯膽！不要懼怕，也不要驚惶；因為你無論往哪裡去，耶和華你的神必與你同在。'],
+ ['箴言 3:5-6','你要專心仰賴耶和華，不可倚靠自己的聰明，在你一切所行的事上都要認定他，他必指引你的路。'],
+ ['加拉太書 6:9','我們行善，不可喪志；若不灰心，到了時候就要收成。'],
+ ['羅馬書 5:3-4','因為知道患難生忍耐，忍耐生老練，老練生盼望。'],
+ ['提摩太前書 4:12','不可叫人小看你年輕，總要在言語、行為、愛心、信心、清潔上，都作信徒的榜樣。'],
+ ['箴言 4:23','你要保守你心，勝過保守一切，因為一生的果效是由心發出。'],
+ ['歌羅西書 3:23','無論做甚麼，都要從心裡做，像是給主做的，不是給人做的。'],
+ ['加拉太書 5:22-23','聖靈所結的果子，就是仁愛、喜樂、和平、忍耐、恩慈、良善、信實、溫柔、節制。'],
+ ['腓立比書 4:6-7','應當一無掛慮，只要凡事藉著禱告、祈求，和感謝，將你們所要的告訴神。神所賜出人意外的平安必在基督耶穌裡保守你們的心懷意念。'],
+ ['詩篇 23:1','耶和華是我的牧者，我必不致缺乏。'],
+ ['箴言 16:3','你所做的，要交託耶和華，你所謀的，就必成立。'],
+ ['詩篇 121:1-2','我要向山舉目；我的幫助從何而來？我的幫助從造天地的耶和華而來。'],
+ ['帖撒羅尼迦前書 5:16-18','要常常喜樂，不住的禱告，凡事謝恩；因為這是神在基督耶穌裡向你們所定的旨意。'],
+ ['以賽亞書 41:10','你不要害怕，因為我與你同在；不要驚惶，因為我是你的神。我必堅固你，我必幫助你；我必用我公義的右手扶持你。'],
+ ['箴言 22:1','美名勝過大財；恩寵強如金銀。'],
+ ['彌迦書 6:8','世人哪，耶和華已指示你何為善。他向你所要的是甚麼呢？只要你行公義，好憐憫，存謙卑的心，與你的神同行。'],
+ ['雅各書 1:5','你們中間若有缺少智慧的，應當求那厚賜與眾人、也不斥責人的神，主就必賜給他。'],
+ ['馬太福音 5:16','你們的光也當這樣照在人前，叫他們看見你們的好行為，便將榮耀歸給你們在天上的父。'],
+ ['腓立比書 3:13-14','我只有一件事，就是忘記背後，努力面前的，向著標竿直跑。'],
+ ['傳道書 3:1','凡事都有定期，天下萬務都有定時。'],
+ ['箴言 1:7','敬畏耶和華是知識的開端；愚妄人藐視智慧和訓誨。'],
+ ['哥林多前書 13:4','愛是恆久忍耐，又有恩慈；愛是不嫉妒；愛是不自誇，不張狂。']];
+let verseShift = 0;
+function capCard(){
+  const day = d => { const [y,m,dd] = d.split('-').map(Number); return new Date(y, m-1, dd); };
+  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const left = Math.round((day(CAP.start) - today) / 864e5), after = today > day(CAP.end);
+  const dayNo = Math.floor(today.getTime() / 864e5);
+  const v = VERSES[((dayNo + verseShift) % VERSES.length + VERSES.length) % VERSES.length];
+  const cd = after ? '' : left > 0
+    ? `<div class="capcd"><span class="sub">距離 ${CAP.name}</span><b>${left}</b><span class="sub">天</span><div class="sub">${CAP.label}</div></div>`
+    : `<div class="capcd"><b class="today">會考加油！</b><div class="sub">${CAP.name}</div></div>`;
+  return `<div class="card capcard">${cd}<div class="verse"><div class="vtext">「${v[1]}」</div><div class="vref">—— ${v[0]}　<button class="btn ghost small" id="vnext">換一句</button></div></div></div>`;
+}
+function bindCap(){ const b = document.getElementById('vnext'); if(b) b.onclick = ()=>{ verseShift++; const c = document.querySelector('.capcard'); if(c){ c.outerHTML = capCard(); bindCap(); } }; }
 function bookProgress(i){
   const all = allStages(i).filter(s=>s.type!=='exam'); const exs = allStages(i).filter(s=>s.type==='exam');
   const parts = exs.flatMap(x=>x.parts.map(g=>pidOf(x)+g));
@@ -2805,6 +2851,7 @@ function shelf(){
       <span class="bno">${M.no}</span><span class="btitle">${M.spine||M.title}</span>
       <span class="bprog">${M.soon?'準備中':`${p.done}/${p.total}`}</span></button>`; };
   let h = `<header class="top"><div class="seal">語</div><div style="flex:1"><h1>語文常識闖關站</h1><div class="sub">國中國文・語文常識書櫃</div></div></header>
+  ${capCard()}
   <div class="card how"><span>👤 <b>${student.cls} 班 ${student.seat} 號 ${student.name}</b></span>
   <span>🏅 努力貼紙 <b>${stickerCount()}</b> 張（可換平時成績 <b>${stickerPoints(stickerCount())}</b> 分）</span>
   <span class="sub">${{loading:'☁️ 正在取回紀錄…', ok:`☁️ 已取回雲端紀錄 ${SYNC.n} 筆`, old:'⚠ 無法取回紀錄：請老師確認 Apps Script 已「部署新版本」', fail:'⚠ 網路連線失敗，暫時無法取回紀錄'}[SYNC.state]||''}</span>
@@ -2818,6 +2865,7 @@ function shelf(){
   document.getElementById('wbgo').onclick = startWB;
   document.getElementById('ctjoin').onclick = contestEntry;
   document.getElementById('swap').onclick = ()=>{ student=null; store.set('lt_student', null); login(); };
+  bindCap();
 }
 function home(){
   if(!student) return login();

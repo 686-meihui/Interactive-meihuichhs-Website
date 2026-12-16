@@ -248,7 +248,7 @@ const pick = a => a[rnd(a.length)];
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
 const uniq = a => [...new Set(a)];
 const LT = ['A','B','C','D','E','F'];
-const APP_VERSION = '12/13-A（會考倒數・金句）';
+const APP_VERSION = '12/16-A（新增912班）';
 // 意思相同或相近、不能同時出現在選項中的詞語
 const SYN_GROUPS = [['鳳凰于飛','鸞鳳和鳴','龍鳳呈祥'],['推心置腹','開誠布公'],['目光如炬','高瞻遠矚']];
 const synOf = a => (SYN_GROUPS.find(g=>g.includes(a))||[]).filter(x=>x!==a);
@@ -2526,7 +2526,7 @@ const CONFIG = {
   LEAVE_ALLOW: 0,         // 作答中可以離開頁面幾次仍算過關（0＝只要離開就不算過關）
   LEAVE_MIN_SEC: 5,       // 離開幾秒以上才算一次（避免系統通知等誤判）
   FULLSCREEN: true,       // 開始作答時自動進入全螢幕（手機或部分平板不支援，會自動略過）
-  CLASSES: ['906','910','915'],  // 班級選單；留空陣列 [] 則改為自由輸入
+  CLASSES: ['906','910','912','915'],  // 班級選單；留空陣列 [] 則改為自由輸入
   // ---- 努力貼紙（換平時成績）----
   STICKER_SINCE: '2026-12-05',    // 這一次段考期程的開始日；換新期程時改這個日期，貼紙就從 0 重新累積
   STICKER_PER_POINT: 50,          // 幾張貼紙換 1 分

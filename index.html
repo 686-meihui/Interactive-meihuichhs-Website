@@ -60,6 +60,10 @@ h3{font-family:var(--serif);font-size:19px;margin:20px 0 8px;color:var(--red)}
 .mmk.show[data-ok="1"]{background:#e6f4e0;border-color:#5a9a4a;color:#2f6b25;font-weight:700}.mmk.show[data-ok="1"]::before{content:'✔ '}
 .mmk.show[data-ok="0"]{background:#f6e3e0;border-color:#c46a5a;color:#9a3a2a;text-decoration:line-through}.mmk.show[data-ok="0"]::before{content:'✘ '}
 .mm table td,.mm table th{line-height:2}
+.l7 p{text-indent:0;line-height:2.4;margin:0 0 10px}.pno{display:inline-block;background:#7a3e1d;color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;line-height:22px;font-size:13px;margin-right:6px}
+u.pn{text-decoration:underline;text-underline-offset:4px}
+.vsel{font:inherit;font-size:16px;padding:1px 4px;border:2px dashed #b89c6a;border-radius:6px;background:#fffbea;margin:0 2px}
+.vsel.vok{border:2px solid #4a9a3a;background:#eaf6e4}.vsel.vbad{border:2px solid #c0392b;background:#fbe9e7}
 .capcard{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,#fff8ec,#fdf1e4);border-left:6px solid #b03a2e}
 .capcd{text-align:center;min-width:150px}.capcd b{display:block;font-size:46px;line-height:1.1;color:#b03a2e;font-family:inherit}.capcd .today{font-size:30px}
 .verse{flex:1;min-width:240px}.vtext{font-size:18px;line-height:1.8;color:#4a3a2a}.vref{text-align:right;color:#8a6a4a;font-size:14px;margin-top:4px}
@@ -266,7 +270,7 @@ const pick = a => a[rnd(a.length)];
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
 const uniq = a => [...new Set(a)];
 const LT = ['A','B','C','D','E','F'];
-const APP_VERSION = '12/18-B（孟子其人其書）';
+const APP_VERSION = '12/18-C（第七課略讀）';
 // 意思相同或相近、不能同時出現在選項中的詞語
 const SYN_GROUPS = [['鳳凰于飛','鸞鳳和鳴','龍鳳呈祥'],['推心置腹','開誠布公'],['目光如炬','高瞻遠矚']];
 const synOf = a => (SYN_GROUPS.find(g=>g.includes(a))||[]).filter(x=>x!==a);
@@ -2468,6 +2472,110 @@ function genMzBook(){
     return mc('下列何者「不是」孟子文章的特色？', no, oks, `孟子文章：${MZ_FEAT_OK.join('、')}。「${no}」不是。`, {key:'mbf'+no}); });
   return () => pick(Q)();
 }
+// ---------- 第七課〈我們的饕餮時代〉（略讀：考試附課文）：課文＋選詞＋詞彙解釋＋心智圖＋閱讀測驗 ----------
+const L7_P = [
+ '已經第四盆了。我的手指好像上了發條，不斷揀起盆裡的爆米花，機械般扔進嘴裡。酒吧裡大螢幕播著曼聯對曼城的足球賽，踢得拖泥帶水毫不緊張，我卻還是拚命嚼著玉米花。我氣自己的手指不聽使喚，照樣把爆米花送進嘴裡，我氣舌頭牙齒都沒出息，明知道毫不可口，卻還是來者不拒、無力抵禦。',
+ '我不必被送去勒戒爆米花，可是已經觸犯了七宗罪裡的饕餮罪，用狂吃貪食來轉移煩惱，填補壓力在生活中輾出的坑坑洞洞。我很內疚，向朋友告解，卻惹來她一陣狂笑，說我發神經小題大做。',
+ '是啊，我真是少見多怪，零食已經是這個時代的必需品。地無分東西南北，人無分男女老幼，從清早到深宵，都有人在嗤嗤嗤咬著爆米花，卡滋卡滋吃著洋芋片，囫圇吞著蒟蒻果凍，青筋畢現嚼著魷魚絲，意亂情迷舔著巧克力，稀哩呼嚕灌著可樂、果汁。吃零食是酷，是炫，是有品味，是歡樂時光，是趕上潮流，是表現自我，深受別人歡迎─哎呀呀，這些我都沒有，因為我的零食通常是家裡的煮花生和烤餅乾，難怪我毫無抗體和免疫力，連幾盆爆米花都招架不住。',
+ '以前吃零嘴是小孩的專利，還會被人譏為饞嘴貓、愛吃鬼，頗不光彩。成人只有喝悶酒的時候剝花生，看電影的時候啃雞爪、吃鴨頭，要不就是孕婦才有理直氣壯的吃零食機會。現在卻情勢逆轉全面解放，大人小孩都毫無愧色大吃特吃，全民一起回到口腔期。不管是為了解饞、療饑、減壓、無聊、上癮，零食已經深入生活的結構與意識裡。臺灣的零食市場一年高達一百億新臺幣，如果把速食、泡麵和糕點麵包等都算上，還要暴增幾倍。',
+ '各種新奇的口味花樣不斷出籠，看看超市和量販店裡的零食貨架，五光十色滿坑滿谷，數量遠遠超過果菜魚肉等生鮮食品，米麵主食就更瞠乎其後了。對了，這年頭到底什麼是主食，什麼是零食？小時候媽媽總是說，正餐之前不可以吃零食（其實正餐之後和之間也不行），但是這條原本清楚嚴明的分界線，現在逐漸變得漫漶模糊，甚至互相錯位了。泡麵、熱狗、壽司、餅乾、薯條、炸雞排、優酪乳、微波的蝦餃和燒賣，到底是主食還是零食呢？',
+ '吃零食不僅是臺灣的全民運動，也是蓬勃興盛的全球運動。不論經濟好壞，業務一直穩定成長，景氣好時消費者出手爽快，景氣壞時大家吃得更凶，更需要從這小東西上得到迅速的麻痺或者慰藉。所以零食、速食和冰淇淋銷量高漲，不是因為品味或者歡樂，極可能是它們成為人們療傷止痛的避難所，以脂肪窒息焦慮，用糖漿淹死憂傷；酗可樂、酗咖啡直到醺醺然，在口腔的滿足快感裡暫忘現實，讓強烈的甜蜜或者辛辣麻痺所有感覺。',
+ '不管歡樂或痛苦，熱鬧或孤寂，我們都需要零食。有人認為零食是最好的朋友，但誰都知道零食有害無益，多數是高糖、高鹽、高脂的垃圾食品，會引發肥胖、糖尿病和心血管疾病，甚或異變致癌。可是能抵擋誘惑的人愈來愈少，美國每人平均一年要吃十公斤零食，消耗量是二十年前的兩倍，而二十年前美國只有兩成人口體重超標，現在卻有超過六成，且每四個人就有一個屬於痴肥，每年因肥胖相關病症而死的有三十萬人。不只美國多胖子，臺灣也有將近五成的人超重，中國有四成，香港有兩成半，全世界加起來，至少有十億人超重。',
+ '零食與速食改變了飲食結構，扭轉了人類社會與生活型態。美國開始意識到饕餮帶來的深鉅影響和慘痛代價，近幾年興起了反對垃圾食物的社會運動，例如耶魯大學「飲食與體重失調中心」的主任凱力‧布朗奈，就鼓吹開徵「垃圾食物稅」，建議每磅零食和每罐汽水收一分錢稅金。布朗奈是研究肥胖的權威，他認為在人性弱點和商業洗腦下，不健康的食物充斥周遭，造成「毒食環境」，社會大眾應該拿出反菸的戰鬥態度，政府亦應政策介入，補助健康食物，向壞食物抽重稅，並規管針對兒童的零食廣告。',
+ '布朗奈的呼籲雖然深得各方響應，然而也有人批評，這是不顧個人選擇自由，以公權力介入規管，武斷判定食物好壞，不但執行困難，而且不免落入法西斯心態。',
+ '再說，垃圾食物早就和正常食物勾搭摻混，沆瀣一氣，打開抽屜和廚櫃，你能清楚分辨嗎？你確定正常食物沒有垃圾成分嗎？還有，你會不會狂噬暴食，把正常食物當成垃圾食物吃呢？'];
+const L7_PN = ['凱力‧布朗奈','布朗奈','耶魯大學','曼聯','曼城','臺灣','美國','中國','香港'];   // 專名號
+// [詞語, 段落(1起), 解釋]
+const L7_V = [
+ ['拖泥帶水',1,'比喻做事不乾脆俐落。文中指足球賽踢得不俐落、不精采'],
+ ['來者不拒',1,'對於送上門來的一概接受，不拒絕'],
+ ['饕餮',2,'傳說中貪吃的惡獸，比喻貪吃的人。文中指貪吃'],
+ ['告解',2,'向神職人員懺悔、告白自己的過錯。文中指向朋友坦承'],
+ ['小題大做',2,'比喻把小事當成大事來處理，有故意誇張的意思'],
+ ['少見多怪',3,'見識少，遇到平常的事也覺得奇怪'],
+ ['必需品',3,'生活中不可缺少的物品（「需」：需要；不寫作「須」）'],
+ ['囫圇',3,'整個的、完整的。囫圇吞：整個吞下，不加咀嚼'],
+ ['意亂情迷',3,'心思紛亂、情感迷醉而無法自持'],
+ ['招架不住',3,'抵擋不住'],
+ ['理直氣壯',4,'理由正當充分，說話做事氣勢旺盛'],
+ ['毫無愧色',4,'一點也沒有慚愧的神色'],
+ ['五光十色',5,'形容色彩鮮豔，花樣繁多'],
+ ['滿坑滿谷',5,'形容數量極多，到處都是'],
+ ['瞠乎其後',5,'比喻落後很多，追趕不上'],
+ ['漫漶',5,'文字、圖像因磨損、受潮而模糊不清。文中指界線變得不清楚'],
+ ['蓬勃興盛',6,'繁榮旺盛'],
+ ['慰藉',6,'安慰、撫慰'],
+ ['醺醺然',6,'酒醉的樣子'],
+ ['痴肥',7,'身體過度肥胖'],
+ ['深鉅',8,'深遠而重大'],
+ ['響應',9,'比喻贊同、支持別人的倡議'],
+ ['沆瀣一氣',10,'比喻臭味相投的人勾結在一起。文中指垃圾食物與正常食物混在一起，難以分辨'],
+ ['狂噬暴食',10,'瘋狂的大吃大喝']];
+function l7Para(i){
+  let t = L7_P[i];
+  const vs = L7_V.filter(v=>v[1]===i+1); const slots = [];
+  vs.forEach((v,k)=>{ const j = t.indexOf(v[0]); if(j<0) return; t = t.slice(0,j) + `\u0001${k}\u0002` + t.slice(j+v[0].length); slots[k]=v; });
+  L7_PN.forEach(n=>{ t = t.split(n).join(`\u0003${n}\u0004`); });
+  t = t.replace(/\u0003([^\u0004]+)\u0004/g,'<u class="pn">$1</u>');
+  return t.replace(/\u0001(\d+)\u0002/g,(m,k)=>{ const v = slots[+k];
+    const ds = v[0]==='必需品' ? ['必須品'] : shuffle(L7_V.filter(x=>x[0]!==v[0] && Math.abs(x[0].length-v[0].length)<=1)).slice(0,2).map(x=>x[0]);
+    const opts = shuffle([v[0], ...ds]);
+    return `<select class="vsel" data-a="${v[0]}"><option value="">（選詞）</option>${opts.map(o=>`<option>${o}</option>`).join('')}</select>`; });
+}
+function l7ReadHTML(){
+  return `<h3>第七課　我們的饕餮時代（略讀・考試附課文）</h3>
+  <div class="tip">先讀課文：下拉框裡選出最適合的詞，全部選完按「對答案」。專名號（人名、地名、國名、機構）以底線標示。</div>
+  <div class="letter l7">${L7_P.map((p,i)=>`<p><span class="pno">${i+1}</span>${l7Para(i)}</p>`).join('')}</div>
+  <div style="text-align:center;margin:10px 0"><button class="btn red small" data-vc="check">對答案</button> <button class="btn ghost small" data-vc="fill">直接填入答案</button> <span id="vcres" class="sub"></span></div>
+  <h3>重要詞彙</h3>${tableHTML(['詞語','段','解釋'], L7_V.map(v=>[`<b>${v[0]}</b>`, v[1], v[2]]))}`;
+}
+document.addEventListener('click', e=>{
+  const b = e.target.closest && e.target.closest('[data-vc]'); if(!b) return;
+  const ss = [...document.querySelectorAll('.vsel')];
+  if(b.dataset.vc==='fill') ss.forEach(s=>{ s.value = s.dataset.a; });
+  let ok = 0; ss.forEach(s=>{ const r = s.value===s.dataset.a; ok += r; s.classList.toggle('vok', r); s.classList.toggle('vbad', !r); });
+  const res = document.getElementById('vcres'); if(res) res.textContent = `答對 ${ok} / ${ss.length}` + (ok===ss.length ? '　全對！' : '　紅框的再想想');
+});
+document.addEventListener('change', e=>{ if(e.target.classList && e.target.classList.contains('vsel')) e.target.classList.remove('vok','vbad'); });
+function genL7Vocab(){
+  return () => {
+    const v = pick(L7_V); const others = L7_V.filter(x=>x!==v);
+    if(Math.random()<0.5) return mc(`<span class="big">${v[0]}</span><br>在〈我們的饕餮時代〉中的意思是？`, v[2].split('。')[0], shuffle(others).slice(0,3).map(x=>x[2].split('。')[0]), `${v[0]}：${v[2]}。`, {key:'l7v'+v[0]});
+    const sents = L7_P[v[1]-1].split(/(?<=[，。；？！])/); const s = sents.find(x=>x.includes(v[0])) || '';
+    const ds = v[0]==='必需品' ? ['必須品','必要品','必備品'] : shuffle(others.filter(x=>Math.abs(x[0].length-v[0].length)<=1)).slice(0,3).map(x=>x[0]);
+    return mc(`依課文第 ${v[1]} 段，（　）中應填入哪個詞？<br><span class="big">${s.replace(v[0],'（　　）')}</span>`, v[0], ds, `原文：${s}<br>${v[0]}：${v[2]}。`, {key:'l7c'+v[0]});
+  };
+}
+function l7MapHTML(){
+  return `<div class="mm"><div class="mmbar"><b>〈我們的饕餮時代〉課文架構心智圖</b><span class="sub">點一下框框看答案</span>
+    <button class="btn ghost small" data-mm="hide">全部遮住</button><button class="btn ghost small" data-mm="show">全部顯示</button></div>
+  <div class="mmflow" style="margin-bottom:10px"><div class="mmcard">文體：${mb('議論文')}</div><div class="mmcard">人稱：${mb('第一人稱')}（我）</div>
+    <div class="mmcard">篇名：以「${mb('饕餮')}」為喻，凸顯人們對零食無法抗拒</div></div>
+  <div class="mmsec"><div class="mmh">${mb('發現')}問題（第一、二段）</div><div class="mmcard" style="text-align:left">以${mb('自身')}無法抗拒零食${mb('的經驗')}為例，引出本課議題。</div></div>
+  <div class="mmsec"><div class="mmh">${mb('闡述')}問題（第三至七段）</div><div class="mmcard" style="text-align:left;line-height:2.3">
+    1. 零食廣受人們喜愛（酷、潮流……），已成為現代的生活${mb('必需品')}。<br>
+    2. 透過${mb('今昔對比')}，說明${mb('零')}食與${mb('主')}食間的界線已${mb('模糊')}。<br>
+    3. 分析零食暢銷的原因（${mb('療傷止痛的避難所')}），並透過${mb('數據')}說明吃零食帶來的${mb('危害')}。</div></div>
+  <div class="mmsec"><div class="mmh">${mb('解決')}問題（第八、九段）</div><div class="mmcard" style="text-align:left">${mb('專家學者')}提出對抗垃圾食物的${mb('對策')}。</div></div>
+  <div class="mmsec"><div class="mmh">${mb('反思')}問題（第十段）</div><div class="mmcard" style="text-align:left">對食物的品類、成分及食用方式提出${mb('質疑')}，啟發讀者省思。</div></div></div>`;
+}
+function genL7Read(){
+  const M = (q, opts, ans, exp) => ({q, opts, ans, multi:ans.length>1, exp, keepOrder:true, key:'l7r'+q.slice(0,12)});
+  const F = [
+    ()=>M('〈我們的饕餮時代〉的主旨為何？',['分析零食對國家經濟發展的影響','說明零食魅力無窮令人無法抗拒','闡述零食與主食之間互有依存關係','探討零食成癮危機並反思飲食習慣'],[3],'全文從自身吃零食的經驗出發，分析零食成癮的原因與危害，最後反思飲食習慣。(A)經濟發展、(C)依存關係都不是本文重點；(B)零食令人無法抗拒只是開頭的引子，不是主旨。'),
+    ()=>M('根據〈我們的饕餮時代〉，作者不斷地吃著爆米花的原因為何？',['爆米花太可口，讓她愛不釋手','作者飢腸轆轆，以致狼吞虎嚥','因友人的分享，一時盛情難卻','不由自主藉狂吃貪食紓解壓力'],[3],'(A)文中說「明知道毫不可口」；(B)飢腸轆轆：形容非常飢餓的樣子；狼吞虎嚥：形容吃東西又猛又急；(C)盛情難卻：難以辭謝的濃厚情意。(D)由第二段可知作者用狂吃貪食來轉移煩惱。'),
+    ()=>M('「這年頭到底什麼是主食，什麼是零食？小時候媽媽總是說，正餐之前不可以吃零食，但是這條原本清楚嚴明的分界線，現在逐漸變得漫漶模糊，甚至互相錯位了。」這段話主要想表達什麼？',['人們分辨主食、零食的標準，已隨著時代演進而不同','以往母親管教過於嚴格，現今作者已不再遵循此要求','現代食物的成分標示不清，讓人不清楚自己吃了什麼','零食的營養價值高於主食，已逐漸取代了主食的地位'],[0],'作者想表達：原本屬於「零食」的食物，卻是部分人的「正餐」，兩者間的判斷標準逐漸模糊。'),
+    ()=>M('「以脂肪窒息焦慮，用糖漿淹死憂傷；酗可樂、酗咖啡直到醺醺然，在口腔的滿足快感裡暫忘現實，讓強烈的甜蜜或者辛辣麻痺所有感覺。」這段話說明了什麼現象？',['不同的零食可能會導致不同的疾病','零食潛藏大量添加物而傷人於無形','透過美食盛饌能讓生活更多姿多彩','人們藉零食滿足口腹之欲紓解壓力'],[3],'這段說明零食成為人們「療傷止痛的避難所」：藉口腔的滿足快感暫忘現實、紓解壓力。'),
+    ()=>M('有關〈我們的饕餮時代〉的作法，下列敘述哪些正確？（多選題）',['篇名以饕餮為喻，凸顯人們對零食的無法抗拒','全文藉物說理，透過主題強調飲食應更多元化','提出多項數據，闡述零食已嚴重影響人們健康','文末連續提出三個問題，以及具體的解決方案'],[0,2],'(B)本文沒有強調飲食應更多元化；(D)文末連續提出問題是為了啟發讀者省思，並沒有提出具體的解決方案。'),
+    ()=>M('根據〈我們的饕餮時代〉，人們嗜吃零食的理由有哪些？（多選題）',['解饞療饑','補充營養','紓壓解悶','趕上潮流'],[0,2,3],'第四段：「為了解饞、療饑、減壓、無聊、上癮」；第三段：吃零食是「趕上潮流」。(B)文中說零食多是高糖、高鹽、高脂的垃圾食品，有害無益，不能補充營養。'),
+    ()=>mc('〈我們的饕餮時代〉第一、二段的作用是？','以自身無法抗拒零食的經驗為例，引出本課議題',['以專家學者的研究，提出對抗垃圾食物的對策','透過今昔對比，說明零食與主食的界線已模糊','對食物的品類、成分提出質疑，啟發讀者省思'],'發現問題（第一、二段）：以自身經驗引出議題。',{key:'l7m1'}),
+    ()=>mc('〈我們的饕餮時代〉第八、九段的重點是？','專家學者提出對抗垃圾食物的對策',['以自身經驗引出議題','說明零食暢銷的原因','透過數據說明零食的危害'],'解決問題（第八、九段）：布朗奈提出「垃圾食物稅」等對策，也有人提出批評。',{key:'l7m2'}),
+    ()=>mc('〈我們的饕餮時代〉第十段的寫法是？','對食物的品類、成分及食用方式提出質疑，啟發讀者省思',['提出具體的解決方案','以數據說明零食的危害','透過今昔對比說明零食的普及'],'反思問題（第十段）：連續提問，啟發讀者省思。',{key:'l7m3'}),
+    ()=>mc('〈我們的饕餮時代〉以第幾人稱寫作？','第一人稱',['第二人稱','第三人稱','第一、三人稱交替'],'文中以「我」敘述自己吃爆米花的經驗，是第一人稱。',{key:'l7m4'}),
+    ()=>mc('第四、五段「以前吃零嘴是小孩的專利……現在卻情勢逆轉」用了什麼寫法？','今昔對比',['正反映襯','層遞','設問'],'透過今昔對比，說明零食與主食間的界線已模糊。',{key:'l7m5'}),
+    ()=>mc('第七段「美國每人平均一年要吃十公斤零食……至少有十億人超重」主要用什麼方式說明？','引用數據說明吃零食的危害',['引用名言證明零食的好處','舉自身經驗說明零食好吃','以譬喻說明零食的種類'],'闡述問題：透過數據說明吃零食帶來的危害。',{key:'l7m6'})];
+  return () => pick(F)();
+}
 R5.j1 = () => mindMapHTML() + `<h3>〈生於憂患死於安樂〉　《孟子．告子下》</h3><div class="letter" style="font-size:17px;line-height:2.2">${MZ_TEXT}</div>
 ${tableHTML(['段落','重點'],[['舉例','舜、傅說、膠鬲、管夷吾、孫叔敖、百里奚六人，都從艱困、卑微中被任用'],['天將降大任','苦其心志（心）→勞其筋骨、餓其體膚、空乏其身（身）→行拂亂其所為（事）；目的：所以動心忍性，曾益其所不能'],['個人','人恆過，然後能改；困於心，衡於慮，而後作；徵於色，發於聲，而後喻'],['國家','入則無法家拂士，出則無敵國外患者，國恆亡'],['結論','然後知生於憂患，而死於安樂也']])}
 <div class="tip">練習時，請依課文順序一句一句點選；點錯可以按「重來」。</div>`;
@@ -2495,6 +2603,8 @@ R5.j7 = () => `<h3>動物成語</h3>${tableHTML(['成語','意思'], AN_ID.map(x
 <h3>短文填空</h3><div class="psg">${AN_PASSAGE}</div>${tableHTML(['空格','答案','線索'], AN_BLANK.map(x=>[x[0], `<b>${x[1]}</b>`, x[2]]))}`;
 
 Object.assign(U, {
+ j12:{title:'第七課：課文導讀・選詞', desc:'讀課文、下拉選詞、重要詞彙解釋', read:()=>l7ReadHTML(), gens:[genL7Vocab()]},
+ j13:{title:'第七課：心智圖・閱讀測驗', desc:'文體、人稱、課文架構，再做閱讀測驗', read:()=>l7MapHTML()+'<div class="tip">心智圖讀熟了，再按下方按鈕做閱讀測驗（考試會附課文）。</div>', gens:[genL7Read()]},
  j11:{title:'孟子其人其書', desc:'作者、《孟子》一書、戰國思想家、《論語》與《孟子》比較', read:()=>mzBookHTML()+'<div class="tip">讀熟了，再按下方按鈕測驗。</div>', gens:[genMzBook()]},
  j0:{title:'生於憂患死於安樂：課文架構心智圖', desc:'六位聖賢、五種考驗、個人與國家論述', read:()=>mindMapHTML()+'<div class="tip">心智圖讀熟了，再按下方按鈕測驗。測驗也會考填空：例如「傅說舉於（　）」「（　）其筋骨」。</div>', gens:[genMzMap()]},
  j1:{title:'生於憂患死於安樂：課文重組', desc:'依課文順序點選句子', read:R5.j1, gens:[genMzOrder()]},
@@ -2516,12 +2626,13 @@ MODULES.push({
    {name:'生於憂患死於安樂', stages:[
      {type:'learn', u:'j11'}, {type:'learn', u:'j0'}, {type:'learn', u:'j1'}, {type:'learn', u:'j8'}, {type:'learn', u:'j2'}, {type:'learn', u:'j3'}, {type:'learn', u:'j4'},
      {type:'mix', id:'q1', title:'合併練習①', desc:'孟子其人其書＋心智圖＋課文重組＋標點＋解釋＋「於」', units:['j11','j0','j1','j8','j2','j3','j4']}]},
+   {name:'第七課　我們的饕餮時代（略讀）', stages:[{type:'learn', u:'j12'}, {type:'learn', u:'j13'}]},
    {name:'孟子思想與成語', stages:[
      {type:'learn', u:'j5'}, {type:'learn', u:'j6'}, {type:'learn', u:'j7'},
      {type:'mix', id:'q2', title:'合併練習②', desc:'孟子思想＋成語（單元 6～8）', units:['j5','j6','j7']}]},
    {name:'字義・詞成語', stages:[{type:'learn', u:'j9'}, {type:'learn', u:'j10'}]},
    {name:'總複習', stages:[
-     {type:'mix', id:'q3', title:'段考總複習', desc:'單元 1～10 全部混合', units:['j11','j0','j1','j8','j2','j3','j4','j5','j6','j7','j9','j10']}]}
+     {type:'mix', id:'q3', title:'段考總複習', desc:'單元 1～10 全部混合', units:['j11','j0','j1','j8','j2','j3','j4','j5','j6','j7','j9','j10','j12','j13']}]}
   ]
 });
 

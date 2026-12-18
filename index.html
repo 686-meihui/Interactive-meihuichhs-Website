@@ -55,6 +55,11 @@ h3{font-family:var(--serif);font-size:19px;margin:20px 0 8px;color:var(--red)}
 .mmgoal{font-size:14px;color:#6b5a48;margin:4px 0}.mmrow{margin:6px 0}.mmrow b{display:block;font-size:14px;color:#5a4a3a}
 .mmb{display:inline-block;min-width:2.4em;padding:0 6px;margin:0 2px;border-radius:6px;cursor:pointer;background:#e9dcc4;color:transparent;border:1px dashed #b89c6a;user-select:none;line-height:1.7}
 .mmb:hover{background:#e0cda8}.mmb.show{background:#fff3c4;color:#b03a2e;font-weight:700;border-style:solid}
+.mmchips{display:flex;flex-wrap:wrap;gap:8px}
+.mmk{display:inline-block;padding:4px 12px;border:1px solid #c9b48a;border-radius:18px;background:#fff;cursor:pointer;user-select:none}
+.mmk.show[data-ok="1"]{background:#e6f4e0;border-color:#5a9a4a;color:#2f6b25;font-weight:700}.mmk.show[data-ok="1"]::before{content:'✔ '}
+.mmk.show[data-ok="0"]{background:#f6e3e0;border-color:#c46a5a;color:#9a3a2a;text-decoration:line-through}.mmk.show[data-ok="0"]::before{content:'✘ '}
+.mm table td,.mm table th{line-height:2}
 .capcard{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,#fff8ec,#fdf1e4);border-left:6px solid #b03a2e}
 .capcd{text-align:center;min-width:150px}.capcd b{display:block;font-size:46px;line-height:1.1;color:#b03a2e;font-family:inherit}.capcd .today{font-size:30px}
 .verse{flex:1;min-width:240px}.vtext{font-size:18px;line-height:1.8;color:#4a3a2a}.vref{text-align:right;color:#8a6a4a;font-size:14px;margin-top:4px}
@@ -261,7 +266,7 @@ const pick = a => a[rnd(a.length)];
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
 const uniq = a => [...new Set(a)];
 const LT = ['A','B','C','D','E','F'];
-const APP_VERSION = '12/18-A（課文架構心智圖）';
+const APP_VERSION = '12/18-B（孟子其人其書）';
 // 意思相同或相近、不能同時出現在選項中的詞語
 const SYN_GROUPS = [['鳳凰于飛','鸞鳳和鳴','龍鳳呈祥'],['推心置腹','開誠布公'],['目光如炬','高瞻遠矚']];
 const synOf = a => (SYN_GROUPS.find(g=>g.includes(a))||[]).filter(x=>x!==a);
@@ -2349,7 +2354,7 @@ function mindMapHTML(){
     <div class="mmgrid six">${MM_SAGE.map(s=>`<div class="mmcard"><div class="mmname">${s[0]}</div><div>${mb(s[1])}於${mb(s[2])}</div></div>`).join('')}</div></div>
   <div class="mmsec"><div class="mmh">二、故天將降${mb('大任')}於${mb('是人')}也，必先……　<span class="mmtag">寫法：${mb('議論')}</span></div>
     <div class="mmgrid five">${MM_TEST.map((t,i)=>`<div class="mmcard">${mb(t[0])}其${mb(t[1])}<div class="sub">（${t[2]}）</div></div>${i<4?'<span class="mmarr">→</span>':''}`).join('')}</div>
-    <div class="mmflow"><div class="mmcard">${mb('天')}<br>用五種考驗</div><span class="mmarr">→</span>
+    <div class="mmflow"><div class="mmcard">${mb('所以')}<br>用五種考驗<div class="sub">（以：用）</div></div><span class="mmarr">→</span>
       <div class="mmcard"><div class="mmname">兩種目的</div>${mb('所以動心忍性')}<br>${mb('曾益其所不能')}</div><span class="mmarr">→</span>
       <div class="mmcard big">承接大任</div></div></div>
   <div class="mmsec"><div class="mmh">三、孟子如何論證「生於憂患，死於安樂」？</div>
@@ -2371,7 +2376,7 @@ function mindMapHTML(){
 document.addEventListener('click', e=>{
   const b = e.target.closest && e.target.closest('.mmb'); if(b){ b.classList.toggle('show'); return; }
   const t = e.target.closest && e.target.closest('[data-mm]');
-  if(t){ const on = t.dataset.mm==='show'; t.closest('.mm').querySelectorAll('.mmb').forEach(x=>x.classList.toggle('show', on)); }
+  if(t){ const on = t.dataset.mm==='show'; t.closest('.mm').querySelectorAll('.mmb,.mmk').forEach(x=>x.classList.toggle('show', on)); }
 });
 function genMzMap(){
   const Q = [];
@@ -2398,6 +2403,69 @@ function genMzMap(){
     ['結論「然後知生於憂患，而死於安樂也」的寫作目的是？','凸顯中心論點',['困境能促使人成長','國家因缺乏憂患而滅亡','介紹舜的事蹟'],'論點：正反映襯，凸顯中心論點，回扣六個人物事例及個人、國家論述。'],
     ['「故天將降大任於是人也」的「是人」指？','這個人（承接大任的人）',['是非的人','正確的人','天下的人'],'是：這；是人＝這個人。']];
   fixed.forEach((f,i)=>Q.push(()=>mc(f[0], f[1], f[2], f[3], {key:'mm5'+i})));
+  return () => pick(Q)();
+}
+// ---------- 孟子其人其書・論語與孟子比較（心智圖：答案遮住，點一下顯示） ----------
+const mk = (t, ok) => `<span class="mmk" data-ok="${ok?1:0}" title="點一下看對不對">${t}</span>`;
+const MZ_SCHOOL = [['儒家','孟子','性善之說、民貴君輕'],['儒家','荀子','人性本惡，須靠後天教化'],['墨家','墨子','兼愛、非攻'],['法家','韓非子','法治、嚴刑峻法'],['道家','老子／莊子','清靜、無為']];
+const MZ_FEAT_OK = ['論證嚴密','詞鋒犀利','氣勢雄健','氣勢恢弘','旁徵博引'], MZ_FEAT_NO = ['論證鬆散','詞鋒和緩','詞鋒遲鈍','平鋪直敘','委婉含蓄','語言平實','溫柔敦厚'];
+const MZ_CMP = [['作者', `${mb('孔子弟子')}及${mb('再傳弟子')}`, `${mb('孟子')}及${mb('其弟子')}（公孫丑、萬章等）`],
+  ['時代', mb('春秋'), mb('戰國')], ['篇數', mb('二十篇'), `${mb('七篇')}，每篇各分${mb('上、下')}`],
+  ['內容','記錄孔子的言行思想','記錄孟子的言行思想'],
+  ['篇幅', `篇幅${mb('短小')}，每則多不超過百字，最長約四百字，最短四字`, `篇幅${mb('較長')}，每篇數千字，但每篇可分成數則短篇故事、短文`],
+  ['特色', `語言${mb('精鍊')}，意涵深刻`, `言辭${mb('犀利')}，雄辯滔滔`],
+  ['重要觀念', `1. 以「${mb('仁')}」為中心<br>2. 提出${mb('有教無類')}、${mb('因材施教')}的教育理念`, `1. 主張「${mb('性善')}」論<br>2. 政治上提出${mb('民貴君輕')}的民本思想`]];
+function mzBookHTML(){
+  return `<div class="mm"><div class="mmbar"><b>孟子其人其書</b><span class="sub">先想一想，再點一下框框看答案</span>
+    <button class="btn ghost small" data-mm="hide">全部遮住</button><button class="btn ghost small" data-mm="show">全部顯示</button></div>
+  <div class="mmsec"><div class="mmh">一、作者：孟子</div><div class="mmcard" style="text-align:left;line-height:2.3">
+    孟子，名軻（${mb('ㄎㄜ')}），${mb('戰國')}鄒（${mb('ㄗㄡ')}）人（今山東省）。大約生於周烈王四年（西元前三七二年），卒於赧（${mb('ㄋㄢˇ')}）王二十六年，年約八十四。<br>
+    孟子是戰國時期著名的思想家與教育家，畢生闡（${mb('ㄔㄢˇ')}）揚孔子思想與${mb('儒')}家學說，因此後人尊稱他為${mb('亞聖')}<span class="sub">（至聖＝孔子、復聖＝顏回）</span>。<br>
+    他提倡${mb('性善論')}，主張「${mb('民')}貴君輕」，並奔走列國勸導諸侯施行${mb('仁')}政<span class="sub">（不是「苛政」）</span>。有關他的言論和事蹟，大多記載在《孟子》一書中。</div></div>
+  <div class="mmsec"><div class="mmh">二、《孟子》一書簡介</div>${tableHTML(['項目','內容'],[
+    ['編撰者', `由${mb('孟子')}及${mb('其弟子')}公孫丑、萬章等人編著而成`],
+    ['篇數', `全書${mb('七')}篇，每篇皆分${mb('上、下')}。篇幅${mb('長篇')}（不是短小）`],
+    ['篇名', `篇名取自該篇${mb('首')}章${mb('開')}頭的幾個字，並${mb('無')}實際意義<div class="sub">七篇：梁惠王、公孫丑、滕文公、離婁、萬章、告子、盡心（各分上、下）</div>`],
+    ['內容', `${mb('孟子思想')}（不是孟子傳記）`],
+    ['特色', `《孟子》一書為${mb('語錄體')}（＝記言體；不是編年體、紀傳體），除記載孟子的言行外，還有不少篇章是以${mb('對話')}的方式展開（像《論語》），善用${mb('譬喻')}與${mb('寓言')}說${mb('理')}，論辯詞鋒${mb('犀利')}，氣勢雄健<div class="sub">孟子：「予豈好辯哉？予不得已也。」</div>`],
+    ['價值', `在中國${mb('思想')}史和${mb('文學')}史上皆有很高的地位`]])}</div>
+  <div class="mmsec"><div class="mmh">三、戰國思想家代表</div>${tableHTML(['學派','代表人物','主要思想'], MZ_SCHOOL.map(x=>[x[0], mb(x[1]), x[2]]))}</div>
+  <div class="mmsec"><div class="mmh">四、本文反映孟子文章的哪些特色？（多選：點一下看 ✔ 或 ✘）</div>
+    <div class="mmchips">${shuffle([...MZ_FEAT_OK.map(t=>mk(t,1)), ...MZ_FEAT_NO.map(t=>mk(t,0))]).join('')}</div></div>
+  <div class="mmsec"><div class="mmh">五、《論語》與《孟子》的比較</div>${tableHTML(['','論語','孟子'], MZ_CMP)}
+    <div class="mmcard" style="text-align:left">體裁：皆屬${mb('語錄體')}<br>篇名：皆取各篇首章${mb('開頭')}的二、三個字而訂，與篇章的思想內容${mb('無關')}</div></div></div>`;
+}
+document.addEventListener('click', e=>{ const k = e.target.closest && e.target.closest('.mmk'); if(k) k.classList.toggle('show'); });
+const MZ_Q5 = `下列表格中的甲、乙、丙、丁四人，何者並非儒家的代表人物？${tableHTML(['',''],[['甲','主張「有教無類」、「因材施教」，有弟子三千，開平民教育先河'],['乙','主張「性善」，提倡「民貴君輕」的政治理念'],['丙','主張「性惡」，認為人若放縱情慾不加節制，將互相仇恨和鬥爭'],['丁','主張「無為而治」、「天人合一」、「清靜無為」的統治理念']])}`;
+function genMzBook(){
+  const F = [
+    ['孟子提出「民為貴，社稷次之，君為輕。」（社稷：借代國家）他覺得誰最重要？','人民',['國家','君王','以上三者'],'民為貴：人民最重要，國家其次，國君分量最輕。'],
+    ['有關孟子及其著作的敘述，下列何者正確？','《孟子》一書善用譬喻與寓言說理，論辯詞鋒犀利',['孟子是春秋時偉大的思想家','孟子主張性善，重利輕義','《孟子》共七篇，每篇用開頭的幾個字當篇名，表達旨意'],'孟子是戰國人；主張性善、重義輕利；篇名取開頭幾個字，沒有實際意義。'],
+    ['孟子說：「魚，我所欲也，熊掌，亦我所欲也，二者不可得兼，舍魚而取熊掌者也。」依此思路，「生，亦我所欲也，義，亦我所欲也，二者不可得兼」則應如何？','舍生而取義',['起死而回生','忘恩而負義','好利而忘義'],'熊掌比魚珍貴，所以舍魚取熊掌；義比生命重要，所以「舍生而取義」。'],
+    ['有關孟子的敘述，下列何者錯誤？','主張「君國思想」',['戰國時人','提倡「性善論」，闡揚孔子思想與儒家學說','奔走列國勸導諸侯施行仁政'],'孟子主張「民貴君輕」的民本思想，不是君國思想。'],
+    [MZ_Q5,'丁',['甲','乙','丙'],'甲：孔子（儒家）；乙：孟子（儒家）；丙：荀子（儒家）；丁：老子（道家），不是儒家。'],
+    ['孟子名什麼？','軻',['丘','況','翟'],'孟子名軻（ㄎㄜ）。孔子名丘，荀子名況，墨子名翟。'],
+    ['孟子是哪裡人？','戰國鄒人（今山東省）',['春秋魯人（今山東省）','戰國楚人（今湖北省）','春秋宋人（今河南省）'],'孟子，戰國鄒（ㄗㄡ）人，今山東省。'],
+    ['後人尊稱孟子為？','亞聖',['至聖','復聖','詩聖'],'至聖＝孔子，亞聖＝孟子，復聖＝顏回。'],
+    ['「孟軻」的「軻」，讀音為何？','ㄎㄜ',['ㄎㄜˇ','ㄏㄜ','ㄍㄜ'],'軻：ㄎㄜ。'],
+    ['「赧王」的「赧」，讀音為何？','ㄋㄢˇ',['ㄅㄠˋ','ㄏㄜˋ','ㄋㄢˊ'],'赧：ㄋㄢˇ。'],
+    ['「闡揚」的「闡」，讀音為何？','ㄔㄢˇ',['ㄉㄢ','ㄕㄢˋ','ㄔㄢˊ'],'闡：ㄔㄢˇ。'],
+    ['孟子勸導諸侯施行什麼政治？','仁政',['苛政','霸政','法治'],'孟子奔走列國，勸導諸侯施行仁政。'],
+    ['孟子對人性的主張是？','性善論',['性惡論','兼愛非攻','清靜無為'],'孟子主張性善；荀子主張性惡。'],
+    ['《孟子》一書由誰編撰？','孟子及其弟子',['孔子弟子及再傳弟子','孟子一人獨力完成','漢代學者整理'],'由孟子及其弟子公孫丑、萬章等人編著而成。'],
+    ['《孟子》全書共有幾篇？','七篇，每篇皆分上、下',['二十篇','七篇，每篇不分上下','十四篇，每篇皆分上、下'],'全書七篇，每篇分上、下。《論語》是二十篇。'],
+    ['《孟子》的篇名是怎麼來的？','取自該篇首章開頭的幾個字，沒有實際意義',['依該篇的中心思想命名','取自該篇最重要的人物名','由後人另外題名，表達旨意'],'篇名取首章開頭的幾個字，並無實際意義。'],
+    ['《孟子》的體裁是？','語錄體',['編年體','紀傳體','章回體'],'語錄體＝記言體，和《論語》相同。'],
+    ['《孟子》善用什麼方式說理？','譬喻與寓言',['對仗與排比','誇飾與摹寫','借代與轉品'],'善用譬喻與寓言說理，論辯詞鋒犀利，氣勢雄健。'],
+    ['《孟子》在哪些方面有很高的地位？','思想史和文學史',['政治史和經濟史','科技史和藝術史','軍事史和外交史'],'在中國思想史和文學史上皆有很高的地位。'],
+    ['《論語》與《孟子》的比較，何者正確？','《論語》成書於春秋，《孟子》成書於戰國',['兩書都是七篇','《論語》篇幅較長，《孟子》篇幅短小','《論語》言辭犀利，《孟子》語言精鍊'],'《論語》二十篇、篇幅短小、語言精鍊；《孟子》七篇、篇幅較長、言辭犀利。'],
+    ['「有教無類」「因材施教」的教育理念，出自哪一本書記錄的人物？','《論語》（孔子）',['《孟子》（孟子）','《荀子》（荀子）','《墨子》（墨子）'],'孔子提出有教無類、因材施教，記錄在《論語》。'],
+    ['《論語》的思想以什麼為中心？','仁',['義','禮','性善'],'《論語》以「仁」為中心；孟子主張「性善」。'],
+    ['《論語》與《孟子》的篇名有什麼共同點？','都取首章開頭的二、三個字，與內容無關',['都依思想內容命名','都以人名為篇名','都由作者親自題名'],'兩書篇名皆取首章開頭的二、三個字，與篇章的思想內容無關。']];
+  MZ_SCHOOL.forEach(x=>F.push([`主張「${x[2]}」的代表人物是？`, x[1], MZ_SCHOOL.filter(y=>y[1]!==x[1]).map(y=>y[1]), `${x[0]}：${x[1]}，主張${x[2]}。`]));
+  const Q = F.map((f,i)=>()=>mc(f[0], f[1], f[2], f[3], {key:'mb'+i}));
+  Q.push(()=>{ const no = pick(MZ_FEAT_NO), oks = shuffle(MZ_FEAT_OK).slice(0,3);
+    return mc('下列何者「不是」孟子文章的特色？', no, oks, `孟子文章：${MZ_FEAT_OK.join('、')}。「${no}」不是。`, {key:'mbf'+no}); });
   return () => pick(Q)();
 }
 R5.j1 = () => mindMapHTML() + `<h3>〈生於憂患死於安樂〉　《孟子．告子下》</h3><div class="letter" style="font-size:17px;line-height:2.2">${MZ_TEXT}</div>
@@ -2427,6 +2495,7 @@ R5.j7 = () => `<h3>動物成語</h3>${tableHTML(['成語','意思'], AN_ID.map(x
 <h3>短文填空</h3><div class="psg">${AN_PASSAGE}</div>${tableHTML(['空格','答案','線索'], AN_BLANK.map(x=>[x[0], `<b>${x[1]}</b>`, x[2]]))}`;
 
 Object.assign(U, {
+ j11:{title:'孟子其人其書', desc:'作者、《孟子》一書、戰國思想家、《論語》與《孟子》比較', read:()=>mzBookHTML()+'<div class="tip">讀熟了，再按下方按鈕測驗。</div>', gens:[genMzBook()]},
  j0:{title:'生於憂患死於安樂：課文架構心智圖', desc:'六位聖賢、五種考驗、個人與國家論述', read:()=>mindMapHTML()+'<div class="tip">心智圖讀熟了，再按下方按鈕測驗。測驗也會考填空：例如「傅說舉於（　）」「（　）其筋骨」。</div>', gens:[genMzMap()]},
  j1:{title:'生於憂患死於安樂：課文重組', desc:'依課文順序點選句子', read:R5.j1, gens:[genMzOrder()]},
  j8:{title:'生於憂患死於安樂：標點符號', desc:'分號用來分開複句，不是句型相似就用', read:R5.j8, gens:[genMzPunct()]},
@@ -2445,14 +2514,14 @@ MODULES.push({
   id:'mid3', title:'段考課內複習', src:'曹美惠老師 第三次段考解釋卷', sub:'第五冊 第三次段考',
   sections:[
    {name:'生於憂患死於安樂', stages:[
-     {type:'learn', u:'j0'}, {type:'learn', u:'j1'}, {type:'learn', u:'j8'}, {type:'learn', u:'j2'}, {type:'learn', u:'j3'}, {type:'learn', u:'j4'},
-     {type:'mix', id:'q1', title:'合併練習①', desc:'心智圖＋課文重組＋標點＋解釋＋「於」', units:['j0','j1','j8','j2','j3','j4']}]},
+     {type:'learn', u:'j11'}, {type:'learn', u:'j0'}, {type:'learn', u:'j1'}, {type:'learn', u:'j8'}, {type:'learn', u:'j2'}, {type:'learn', u:'j3'}, {type:'learn', u:'j4'},
+     {type:'mix', id:'q1', title:'合併練習①', desc:'孟子其人其書＋心智圖＋課文重組＋標點＋解釋＋「於」', units:['j11','j0','j1','j8','j2','j3','j4']}]},
    {name:'孟子思想與成語', stages:[
      {type:'learn', u:'j5'}, {type:'learn', u:'j6'}, {type:'learn', u:'j7'},
      {type:'mix', id:'q2', title:'合併練習②', desc:'孟子思想＋成語（單元 6～8）', units:['j5','j6','j7']}]},
    {name:'字義・詞成語', stages:[{type:'learn', u:'j9'}, {type:'learn', u:'j10'}]},
    {name:'總複習', stages:[
-     {type:'mix', id:'q3', title:'段考總複習', desc:'單元 1～10 全部混合', units:['j0','j1','j8','j2','j3','j4','j5','j6','j7','j9','j10']}]}
+     {type:'mix', id:'q3', title:'段考總複習', desc:'單元 1～10 全部混合', units:['j11','j0','j1','j8','j2','j3','j4','j5','j6','j7','j9','j10']}]}
   ]
 });
 

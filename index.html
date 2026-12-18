@@ -42,6 +42,19 @@ h3{font-family:var(--serif);font-size:19px;margin:20px 0 8px;color:var(--red)}
 .book.soon{filter:saturate(.35);opacity:.75}
 @media (max-width:600px){ .shelf{gap:5px;min-height:210px;padding:12px 6px 0} .book{width:60px;height:190px} .book:nth-child(2n){height:178px} .book:nth-child(3n){height:198px} .book .btitle{font-size:15px;letter-spacing:0} .book .bno{width:24px;height:24px;font-size:13px} .book .bprog{font-size:10px;padding:1px 5px} }
 .node.hk{border-color:#e8c9a8;background:#fffaf4} .node.hk .num{color:#fff;font-size:15px}
+.mm{border:2px solid #e3cfa8;border-radius:14px;padding:12px;background:#fffaf0;margin-bottom:16px}
+.mmbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.mmbar b{font-size:18px;color:#7a3e1d}
+.mmsec{margin:12px 0}.mmh{font-weight:700;color:#5a3a1a;background:#f6e7c8;border-radius:8px;padding:6px 10px;margin-bottom:8px;line-height:2}
+.mmtag{font-weight:400;font-size:14px;margin-left:6px}
+.mmgrid{display:grid;gap:8px}.mmgrid.six{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.mmgrid.three{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.mmgrid.five{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.mmcard{background:#fff;border:1px solid #e3cfa8;border-radius:10px;padding:8px;text-align:center;line-height:2}.mmcard.big{font-size:20px;font-weight:700;color:#b03a2e}
+.mmname{font-weight:700;color:#7a3e1d}.mmarr{color:#e07b2a;font-weight:700;font-size:20px}
+.mmflow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.mmcol{border-radius:12px;padding:10px;line-height:2}.mmcol.c1{border:2px solid #6aa35a;background:#f3f9ef}.mmcol.c2{border:2px solid #e8a24a;background:#fdf5ea}.mmcol.c3{border:2px solid #9b7bc7;background:#f6f1fb}
+.mmgoal{font-size:14px;color:#6b5a48;margin:4px 0}.mmrow{margin:6px 0}.mmrow b{display:block;font-size:14px;color:#5a4a3a}
+.mmb{display:inline-block;min-width:2.4em;padding:0 6px;margin:0 2px;border-radius:6px;cursor:pointer;background:#e9dcc4;color:transparent;border:1px dashed #b89c6a;user-select:none;line-height:1.7}
+.mmb:hover{background:#e0cda8}.mmb.show{background:#fff3c4;color:#b03a2e;font-weight:700;border-style:solid}
 .capcard{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,#fff8ec,#fdf1e4);border-left:6px solid #b03a2e}
 .capcd{text-align:center;min-width:150px}.capcd b{display:block;font-size:46px;line-height:1.1;color:#b03a2e;font-family:inherit}.capcd .today{font-size:30px}
 .verse{flex:1;min-width:240px}.vtext{font-size:18px;line-height:1.8;color:#4a3a2a}.vref{text-align:right;color:#8a6a4a;font-size:14px;margin-top:4px}
@@ -248,7 +261,7 @@ const pick = a => a[rnd(a.length)];
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
 const uniq = a => [...new Set(a)];
 const LT = ['A','B','C','D','E','F'];
-const APP_VERSION = '12/16-A（新增912班）';
+const APP_VERSION = '12/18-A（課文架構心智圖）';
 // 意思相同或相近、不能同時出現在選項中的詞語
 const SYN_GROUPS = [['鳳凰于飛','鸞鳳和鳴','龍鳳呈祥'],['推心置腹','開誠布公'],['目光如炬','高瞻遠矚']];
 const synOf = a => (SYN_GROUPS.find(g=>g.includes(a))||[]).filter(x=>x!==a);
@@ -2325,7 +2338,69 @@ function genCcyMean(){
 }
 R5.j10 = () => `<h3>段考詞語・成語（${CCY.length} 條）</h3>${tableHTML(['詞條','釋義','例句'], CCY.map(x=>[`<b>${x[0]}</b>`, x[2], ccyB(x[3])]))}
 <div class="tip">易誤成語：春花秋月（美好時光）／冰壺秋月（品格高潔）；廢寢忘食（專心努力）／因噎廢食（怕出錯就不做）；功敗垂成（快成功時失敗）／大功告成（完成了）；信口開河（隨意亂說）／信口雌黃（不負責任的批評）。</div>`;
-R5.j1 = () => `<h3>〈生於憂患死於安樂〉　《孟子．告子下》</h3><div class="letter" style="font-size:17px;line-height:2.2">${MZ_TEXT}</div>
+// ---------- 〈生於憂患死於安樂〉課文架構心智圖（答案遮住，點一下顯示） ----------
+const MM_SAGE = [['舜','發','畎畝之中'],['傅說','舉','版築之間'],['膠鬲','舉','魚鹽之中'],['管夷吾','舉','士'],['孫叔敖','舉','海'],['百里奚','舉','市']];
+const MM_TEST = [['苦','心志','心'],['勞','筋骨','身'],['餓','體膚','身'],['空乏','身','身'],['行拂亂','所為','事']];
+const mb = t => `<span class="mmb" title="點一下看答案">${t}</span>`;
+function mindMapHTML(){
+  return `<div class="mm"><div class="mmbar"><b>課文架構心智圖</b><span class="sub">先想一想，再點一下框框看答案</span>
+    <button class="btn ghost small" data-mm="hide">全部遮住</button><button class="btn ghost small" data-mm="show">全部顯示</button></div>
+  <div class="mmsec"><div class="mmh">一、六位聖賢的低微出身　<span class="mmtag">寫法：${mb('敘事')}</span></div>
+    <div class="mmgrid six">${MM_SAGE.map(s=>`<div class="mmcard"><div class="mmname">${s[0]}</div><div>${mb(s[1])}於${mb(s[2])}</div></div>`).join('')}</div></div>
+  <div class="mmsec"><div class="mmh">二、故天將降${mb('大任')}於${mb('是人')}也，必先……　<span class="mmtag">寫法：${mb('議論')}</span></div>
+    <div class="mmgrid five">${MM_TEST.map((t,i)=>`<div class="mmcard">${mb(t[0])}其${mb(t[1])}<div class="sub">（${t[2]}）</div></div>${i<4?'<span class="mmarr">→</span>':''}`).join('')}</div>
+    <div class="mmflow"><div class="mmcard">${mb('天')}<br>用五種考驗</div><span class="mmarr">→</span>
+      <div class="mmcard"><div class="mmname">兩種目的</div>${mb('所以動心忍性')}<br>${mb('曾益其所不能')}</div><span class="mmarr">→</span>
+      <div class="mmcard big">承接大任</div></div></div>
+  <div class="mmsec"><div class="mmh">三、孟子如何論證「生於憂患，死於安樂」？</div>
+    <div class="mmgrid three">
+     <div class="mmcol c1"><div class="mmname">① ${mb('個人')}</div><div>${mb('正面')}論述</div><div class="mmgoal">寫作目的：困境能促使人成長</div>
+       <div class="mmrow"><b>A 知錯能改</b>${mb('人恆過，然後能改。')}</div>
+       <div class="mmrow"><b>B 自覺自省</b>${mb('困於心，衡於慮，而後作；')}</div>
+       <div class="mmrow"><b>B 他人提醒才醒悟</b>${mb('徵於色，發於聲，而後喻。')}</div>
+       <div class="sub">兩條路徑 → 知、行</div></div>
+     <div class="mmcol c2"><div class="mmname">② ${mb('國家')}</div><div>${mb('正面')}論述</div><div class="mmgoal">寫作目的：國家因缺乏憂患而滅亡</div>
+       <div class="mmrow"><b>國內（${mb('入')}）</b>${mb('入則無法家拂士')}</div>
+       <div class="mmrow"><b>國外（${mb('出')}）</b>${mb('出則無敵國外患者')}</div>
+       <div class="mmrow"><b>結果</b>${mb('國恆亡')}</div></div>
+     <div class="mmcol c3"><div class="mmname">③ ${mb('論點')}</div><div>${mb('正反映襯')}</div><div class="mmgoal">寫作目的：凸顯中心論點</div>
+       <div class="mmrow"><b>然後知</b>${mb('生於憂患')} ⟷ ${mb('死於安樂')}</div>
+       <div class="sub">回扣六個人物事例，以及個人、國家的論述</div></div>
+    </div></div></div>`;
+}
+document.addEventListener('click', e=>{
+  const b = e.target.closest && e.target.closest('.mmb'); if(b){ b.classList.toggle('show'); return; }
+  const t = e.target.closest && e.target.closest('[data-mm]');
+  if(t){ const on = t.dataset.mm==='show'; t.closest('.mm').querySelectorAll('.mmb').forEach(x=>x.classList.toggle('show', on)); }
+});
+function genMzMap(){
+  const Q = [];
+  MM_SAGE.forEach(s=>{
+    Q.push(()=>mc(`<span class="big">${s[0]}${s[1]}於（　）</span><br>括號內應填？`, s[2], MM_SAGE.filter(x=>x!==s).map(x=>x[2]), `${s[0]}${s[1]}於${s[2]}`, {key:'mm1'+s[0]}));
+    Q.push(()=>mc(`<span class="big">（　）${s[1]}於${s[2]}</span><br>括號內是哪一位？`, s[0], MM_SAGE.filter(x=>x!==s).map(x=>x[0]), `${s[0]}${s[1]}於${s[2]}`, {key:'mm2'+s[0]}));
+  });
+  MM_TEST.forEach(t=>{
+    Q.push(()=>mc(`<span class="big">必先（　）其${t[1]}</span><br>括號內應填？`, t[0], MM_TEST.filter(x=>x!==t).map(x=>x[0]), `${t[0]}其${t[1]}`, {key:'mm3'+t[0]}));
+    Q.push(()=>mc(`<span class="big">${t[0]}其（　）</span><br>括號內應填？`, t[1], MM_TEST.filter(x=>x!==t).map(x=>x[1]), `${t[0]}其${t[1]}`, {key:'mm4'+t[0]}));
+  });
+  const fixed = [
+    ['第一段列舉舜、傅說等六位聖賢的低微出身，這是哪一種寫法？','敘事',['議論','抒情','描寫'],'舉出六個人物的事例，屬於敘事。'],
+    ['「故天將降大任於是人也，必先苦其心志……」這部分是哪一種寫法？','議論',['敘事','抒情','描寫'],'從事例推出道理，屬於議論。'],
+    ['天用五種考驗磨練人，兩種目的是？','所以動心忍性，曾益其所不能',['苦其心志，勞其筋骨','人恆過，然後能改','入則無法家拂士，出則無敵國外患'],'目的：所以動心忍性，曾益其所不能 → 承接大任。'],
+    ['個人論述中，「知錯能改」對應的原文是？','人恆過，然後能改',['困於心，衡於慮，而後作','徵於色，發於聲，而後喻','入則無法家拂士'],'A 知錯能改：人恆過，然後能改。'],
+    ['個人論述中，「自覺自省才奮起」對應的原文是？','困於心，衡於慮，而後作',['徵於色，發於聲，而後喻','人恆過，然後能改','出則無敵國外患者'],'B 自覺自省：困於心，衡於慮，而後作。'],
+    ['個人論述中，「經他人提醒才醒悟」對應的原文是？','徵於色，發於聲，而後喻',['困於心，衡於慮，而後作','人恆過，然後能改','入則無法家拂士'],'B 他人提醒：徵於色，發於聲，而後喻。'],
+    ['國家論述中，「國內」的情況是？','入則無法家拂士',['出則無敵國外患者','困於心，衡於慮','人恆過，然後能改'],'國內（入）：入則無法家拂士。'],
+    ['國家論述中，「國外」的情況是？','出則無敵國外患者',['入則無法家拂士','徵於色，發於聲','空乏其身'],'國外（出）：出則無敵國外患者 → 國恆亡。'],
+    ['「然後知生於憂患，而死於安樂也」用的是哪一種論證方式？','正反映襯',['只從正面論述','只從反面論述','層層遞進的排比'],'生於憂患 ⟷ 死於安樂，正反映襯，凸顯中心論點。'],
+    ['個人論述的寫作目的是？','困境能促使人成長',['國家因缺乏憂患而滅亡','凸顯中心論點','說明聖賢的出身'],'個人：困境能促使人成長。'],
+    ['國家論述的寫作目的是？','國家因缺乏憂患而滅亡',['困境能促使人成長','凸顯中心論點','說明聖賢的出身'],'國家：國家因缺乏憂患而滅亡。'],
+    ['結論「然後知生於憂患，而死於安樂也」的寫作目的是？','凸顯中心論點',['困境能促使人成長','國家因缺乏憂患而滅亡','介紹舜的事蹟'],'論點：正反映襯，凸顯中心論點，回扣六個人物事例及個人、國家論述。'],
+    ['「故天將降大任於是人也」的「是人」指？','這個人（承接大任的人）',['是非的人','正確的人','天下的人'],'是：這；是人＝這個人。']];
+  fixed.forEach((f,i)=>Q.push(()=>mc(f[0], f[1], f[2], f[3], {key:'mm5'+i})));
+  return () => pick(Q)();
+}
+R5.j1 = () => mindMapHTML() + `<h3>〈生於憂患死於安樂〉　《孟子．告子下》</h3><div class="letter" style="font-size:17px;line-height:2.2">${MZ_TEXT}</div>
 ${tableHTML(['段落','重點'],[['舉例','舜、傅說、膠鬲、管夷吾、孫叔敖、百里奚六人，都從艱困、卑微中被任用'],['天將降大任','苦其心志（心）→勞其筋骨、餓其體膚、空乏其身（身）→行拂亂其所為（事）；目的：所以動心忍性，曾益其所不能'],['個人','人恆過，然後能改；困於心，衡於慮，而後作；徵於色，發於聲，而後喻'],['國家','入則無法家拂士，出則無敵國外患者，國恆亡'],['結論','然後知生於憂患，而死於安樂也']])}
 <div class="tip">練習時，請依課文順序一句一句點選；點錯可以按「重來」。</div>`;
 R5.j8 = () => `<h3>〈生於憂患死於安樂〉標點符號</h3><div class="letter" style="font-size:17px;line-height:2.2">${MZ_TEXT}</div>
@@ -2352,6 +2427,7 @@ R5.j7 = () => `<h3>動物成語</h3>${tableHTML(['成語','意思'], AN_ID.map(x
 <h3>短文填空</h3><div class="psg">${AN_PASSAGE}</div>${tableHTML(['空格','答案','線索'], AN_BLANK.map(x=>[x[0], `<b>${x[1]}</b>`, x[2]]))}`;
 
 Object.assign(U, {
+ j0:{title:'生於憂患死於安樂：課文架構心智圖', desc:'六位聖賢、五種考驗、個人與國家論述', read:()=>mindMapHTML()+'<div class="tip">心智圖讀熟了，再按下方按鈕測驗。測驗也會考填空：例如「傅說舉於（　）」「（　）其筋骨」。</div>', gens:[genMzMap()]},
  j1:{title:'生於憂患死於安樂：課文重組', desc:'依課文順序點選句子', read:R5.j1, gens:[genMzOrder()]},
  j8:{title:'生於憂患死於安樂：標點符號', desc:'分號用來分開複句，不是句型相似就用', read:R5.j8, gens:[genMzPunct()]},
  j2:{title:'生於憂患死於安樂：解釋（一）詞句', desc:'空乏其身、衡於慮、法家拂士…', read:R5.j2,
@@ -2369,14 +2445,14 @@ MODULES.push({
   id:'mid3', title:'段考課內複習', src:'曹美惠老師 第三次段考解釋卷', sub:'第五冊 第三次段考',
   sections:[
    {name:'生於憂患死於安樂', stages:[
-     {type:'learn', u:'j1'}, {type:'learn', u:'j8'}, {type:'learn', u:'j2'}, {type:'learn', u:'j3'}, {type:'learn', u:'j4'},
-     {type:'mix', id:'q1', title:'合併練習①', desc:'課文重組＋標點＋解釋＋「於」（單元 1～5）', units:['j1','j8','j2','j3','j4']}]},
+     {type:'learn', u:'j0'}, {type:'learn', u:'j1'}, {type:'learn', u:'j8'}, {type:'learn', u:'j2'}, {type:'learn', u:'j3'}, {type:'learn', u:'j4'},
+     {type:'mix', id:'q1', title:'合併練習①', desc:'心智圖＋課文重組＋標點＋解釋＋「於」', units:['j0','j1','j8','j2','j3','j4']}]},
    {name:'孟子思想與成語', stages:[
      {type:'learn', u:'j5'}, {type:'learn', u:'j6'}, {type:'learn', u:'j7'},
      {type:'mix', id:'q2', title:'合併練習②', desc:'孟子思想＋成語（單元 6～8）', units:['j5','j6','j7']}]},
    {name:'字義・詞成語', stages:[{type:'learn', u:'j9'}, {type:'learn', u:'j10'}]},
    {name:'總複習', stages:[
-     {type:'mix', id:'q3', title:'段考總複習', desc:'單元 1～10 全部混合', units:['j1','j8','j2','j3','j4','j5','j6','j7','j9','j10']}]}
+     {type:'mix', id:'q3', title:'段考總複習', desc:'單元 1～10 全部混合', units:['j0','j1','j8','j2','j3','j4','j5','j6','j7','j9','j10']}]}
   ]
 });
 

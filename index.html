@@ -250,6 +250,7 @@ body.quizmode{-webkit-user-select:none;user-select:none;-webkit-touch-callout:no
 .annbar button.on{border-color:#b8322a;background:#fbe9e6;color:#b8322a;font-weight:700}
 .annbar .sub{font-size:13px}
 canvas.annot{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:5;border-radius:14px}
+html:has(body.quizmode),body.quizmode{overscroll-behavior:none}
 canvas.annot.draw{pointer-events:auto;touch-action:none;cursor:crosshair}
 .opt .elimx{float:right;margin:-4px -6px 0 8px;width:34px;height:34px;line-height:32px;text-align:center;border-radius:50%;border:1.5px dashed #c9b9a6;color:#9c8b78;font-size:16px;font-weight:700}
 .opt.elim{opacity:.45}
@@ -336,7 +337,7 @@ const pick = a => a[rnd(a.length)];
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
 const uniq = a => [...new Set(a)];
 const LT = ['A','B','C','D','E','F'];
-const APP_VERSION = '12/22-A（透明尺・美惠工具箱）';
+const APP_VERSION = '12/22-B（修正螢光筆跳出全螢幕）';
 // 意思相同或相近、不能同時出現在選項中的詞語
 const SYN_GROUPS = [['鳳凰于飛','鸞鳳和鳴','龍鳳呈祥'],['推心置腹','開誠布公'],['目光如炬','高瞻遠矚']];
 const synOf = a => (SYN_GROUPS.find(g=>g.includes(a))||[]).filter(x=>x!==a);
@@ -3887,9 +3888,16 @@ document.addEventListener('keydown', e=>{
   if((e.ctrlKey||e.metaKey) && ['c','x','a','p','s','u','f'].includes(k)) e.preventDefault();
 });
 document.addEventListener('visibilitychange', ()=>{ if(!QUIZ_GUARD) return; if(document.hidden) QUIZ_GUARD.onLeave(); else QUIZ_GUARD.onBack(); });
-window.addEventListener('blur', ()=>{ if(QUIZ_GUARD) QUIZ_GUARD.onLeave(); });
+// 全螢幕被系統收掉的瞬間，瀏覽器也會送出「失去焦點」，那不是學生離開，不能算
+let FS_AT = 0;
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev, ()=>{ FS_AT = Date.now(); if(QUIZ_GUARD && !document.hidden) QUIZ_GUARD.forget(); }));
+window.addEventListener('blur', ()=>{ if(QUIZ_GUARD && !(Date.now()-FS_AT < 1500 && !document.hidden)) QUIZ_GUARD.onLeave(); });
+// 手指或筆又碰到作答頁面，就是人還在這裡（有些平板不會送出「取得焦點」）
+document.addEventListener('pointerdown', e=>{ if(QUIZ_GUARD && e.isTrusted) QUIZ_GUARD.onBack(); }, true);
 window.addEventListener('focus', ()=>{ if(QUIZ_GUARD) QUIZ_GUARD.onBack(); });
-function enterFull(){ try{ if(CONFIG.FULLSCREEN && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{}); }catch(e){} }
+// iPad 的全螢幕只要手指往下滑就會被系統關掉（畫螢光筆、拖尺都會觸發，網頁擋不住），所以 iPad 不進全螢幕
+const IS_IPAD = /iPad|iPhone/.test(navigator.userAgent) || (/Mac/.test(navigator.platform||'') && navigator.maxTouchPoints > 1);
+function enterFull(){ try{ if(CONFIG.FULLSCREEN && !IS_IPAD && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{}); }catch(e){} }
 function exitFull(){ try{ if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(()=>{}); }catch(e){} }
 function stopGuard(){ QUIZ_GUARD = null; document.body.classList.remove('quizmode'); }
 
@@ -3920,6 +3928,8 @@ function annotSetup(card, bar){
   cv.addEventListener('pointermove', e=>{ if(!cur) return; e.preventDefault();
     if(cur.t==='erase'){ erase(e); return; } cur.p.push(pt(e)); redraw(); });
   const up = ()=>{ cur = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  // 擋掉往下畫時的「下拉重新整理」
+  ['touchstart','touchmove'].forEach(ev=>cv.addEventListener(ev, e=>{ if(ANN_TOOL!=='none' && e.cancelable) e.preventDefault(); }, {passive:false}));
   const setTool = t=>{ ANN_TOOL = t; cv.classList.toggle('draw', t!=='none');
     bar.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on', b.dataset.tool===t));
     const tip = bar.querySelector('.anntip'); if(tip) tip.textContent = t==='none' ? '可以點選項作答' : '註記中，要作答或捲動請按「👆 作答」'; };
@@ -3983,6 +3993,7 @@ function rulerSetup(card, bar){
     let grab = null;
     el.addEventListener('pointerdown', e => { if(e.target.closest('button')) return; e.preventDefault(); el.setPointerCapture(e.pointerId); grab = e.clientY - el.getBoundingClientRect().top; el.classList.add('drag'); });
     el.addEventListener('pointermove', e => { if(grab === null) return; e.preventDefault(); put(e.clientY - grab - card.getBoundingClientRect().top - card.clientTop); });
+    el.addEventListener('touchmove', e => { if(e.cancelable) e.preventDefault(); }, {passive:false});
     const drop = () => { grab = null; el && el.classList.remove('drag'); };
     el.addEventListener('pointerup', drop); el.addEventListener('pointercancel', drop);
     el.querySelectorAll('[data-r]').forEach(b => b.onclick = e => { e.stopPropagation(); step(+b.dataset.r); }); };
@@ -4028,6 +4039,7 @@ function runQuizNow(cfg){
   document.body.classList.add('quizmode');
   QUIZ_GUARD = {
     onLeave(){ if(awayAt===null) awayAt = Date.now(); },
+    forget(){ awayAt = null; },
     onBack(){
       if(awayAt===null) return; const sec = (Date.now()-awayAt)/1000; awayAt = null;
       if(sec < CONFIG.LEAVE_MIN_SEC) return;
@@ -4128,7 +4140,7 @@ function runQuizNow(cfg){
       return;
     }
     const nx = document.getElementById('nx'); nx.classList.remove('hidden'); nx.focus();
-    nx.onclick = ()=>{ i++; if(i<qs.length) render(); else finish(); };
+    nx.onclick = ()=>{ i++; if(i<qs.length){ enterFull(); render(); } else finish(); };   // 全螢幕若中途被關掉，換題時自動恢復
   }
   function finish(){
     if(finished) return; finished = true;

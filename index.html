@@ -337,7 +337,7 @@ const pick = a => a[rnd(a.length)];
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
 const uniq = a => [...new Set(a)];
 const LT = ['A','B','C','D','E','F'];
-const APP_VERSION = '12/22-B（修正螢光筆跳出全螢幕）';
+const APP_VERSION = '12/22-C（錯題本收錄全部單元）';
 // 意思相同或相近、不能同時出現在選項中的詞語
 const SYN_GROUPS = [['鳳凰于飛','鸞鳳和鳴','龍鳳呈祥'],['推心置腹','開誠布公'],['目光如炬','高瞻遠矚']];
 const synOf = a => (SYN_GROUPS.find(g=>g.includes(a))||[]).filter(x=>x!==a);
@@ -3324,10 +3324,7 @@ function syncMine(){
         if(x.passed && (!p.passed || x.passSecs < (p.passSecs||1e9))){ p.passed = true; p.passSecs = x.passSecs; }
         progress[id] = p;
       });
-      if(d.rows.some(r=>r.hk!==undefined)){   // 錯題本以雲端紀錄為準（依時間順序重算）
-        const W = {}; d.rows.forEach(r=>String(r.hk||'').split(',').filter(Boolean).forEach(p=>{ const [id, ok] = p.split(':'); if(ok==='1') delete W[id]; else W[id] = {t:0, n:((W[id]||{}).n||0)+1}; }));
-        WB = W; store.set('lt_wb_'+sid(), WB);
-      }
+      if(d.rows.some(r=>r.hk!==undefined)) wbFromCloud(d.rows);   // 錯題本以雲端紀錄為準，再補上本機未送出的
       if(d.rows.some(r=>r.t)){   // 新版 Apps Script 會附上時間，貼紙以雲端紀錄為準
         stkLog = d.rows.map(r=>({t:r.t, stage:r.stage, mode:r.mode, total:r.total, correct:r.correct}));
         store.set('lt_stk_'+sid(), stkLog);
@@ -3410,16 +3407,53 @@ function startHK(st){
   }
   runQuiz({id:st.id, title:'歷屆會考・'+st.title, stage:st, fixed:qs, restart:()=>startHK(st)});
 }
-// ---------- 我的錯題本：答錯的會考題自動收進來，在錯題本答對就移出 ----------
+// ---------- 我的錯題本：每個單元、會考題、競賽答錯的題目都會收進來；只有在錯題本裡答對才移出 ----------
+// 題目代號：會考題＝「108-43」；單元題＝「U單元~雜湊」；會考挑戰題＝「E~雜湊」
 let WB = {};
-const wbCount = () => Object.keys(WB).filter(id=>HKMAP[id]).length;
-function wbMark(id, ok){ if(!HKMAP[id]) return; if(ok) delete WB[id]; else WB[id] = {t:Date.now(), n:((WB[id]||{}).n||0)+1}; store.set('lt_wb_'+sid(), WB); }
-function startWB(){
-  const ids = Object.keys(WB).filter(id=>HKMAP[id]).sort((a,b)=>(WB[b].n||0)-(WB[a].n||0));
-  if(!ids.length){ alert('錯題本是空的！做歷屆會考題時答錯的題目，會自動收進錯題本。'); return; }
-  runQuiz({id:'wbook', title:'📕 我的錯題本', fixed:shuffle(ids.slice(0,20)).map(id=>hkQ(HKMAP[id])), restart:startWB, wbook:true});
+const wbHash = t => { let h = 5381; for(const c of String(t)) h = (h*33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
+const wbIdOf = q => q.wbid || q.hkid || (q.unit && U[q.unit] ? 'U'+q.unit+'~'+wbHash(q.key||q.q) : '');
+const wbUnit = id => id[0]==='U' ? id.slice(1).split('~')[0] : '';
+const wbValid = id => !!HKMAP[id] || id.startsWith('E~') || !!U[wbUnit(id)];
+const wbCount = () => Object.keys(WB).filter(wbValid).length;
+// k：0＝答錯收進來、1＝在錯題本答對移出、2＝其他地方答對（只留紀錄）
+function wbApply(W, id, k, t){ if(k===1) delete W[id]; else if(k===0) W[id] = {t:t||0, n:((W[id]||{}).n||0)+1}; }
+function wbMark(q, ok, cfg){
+  const id = wbIdOf(q); if(!id || !wbValid(id)) return;
+  const k = !ok ? 0 : cfg.wbook && !cfg.redo ? 1 : 2; if(k===2 && !q.hkid) return;
+  const t = Date.now(); wbApply(WB, id, k, t); store.set('lt_wb_'+sid(), WB);
+  const log = store.get('lt_wlog_'+sid(), []); log.push({i:id, k, t}); store.set('lt_wlog_'+sid(), log.slice(-600));
+  if(id[0]==='U'){   // 單元題另存一份題目，日後找不回原題時備用
+    const S = store.get('lt_wq_'+sid(), {}); Object.keys(S).forEach(x=>{ if(!WB[x]) delete S[x]; });
+    if(k===0 && !q.wbid){ const c = {q:q.q, opts:q.opts, ans:q.ans, exp:q.exp, multi:q.multi, type:q.type, pieces:q.pieces, cols:q.cols, ansText:q.ansText, fixedOpts:q.fixedOpts, keepOrder:q.keepOrder, key:q.key}; if(JSON.stringify(c).length < 4000) S[id] = c; }
+    store.set('lt_wq_'+sid(), S);
+  }
 }
-function wbButton(){ const n = wbCount(); return `<button class="node wbook" id="wbgo"><span class="num">📕</span><span><div class="t">我的錯題本</div><div class="d">${n?`收了 ${n} 題答錯過的會考題，答對就會移出。每次最多練 20 題。`:'目前沒有錯題。做歷屆會考題時答錯的題目，會自動收進來。'}</div></span><span class="pass ${n?'':'ok'}">${n?n+' 題':'✔ 清空'}</span></button>`; }
+// 還沒寫進雲端的作答（包含中途離開、沒做完的那一回），交給下一筆紀錄一起送出
+function wbTake(){ const log = store.get('lt_wlog_'+sid(), []), out = log.filter(x=>!x.s).map(x=>x.i+':'+x.k); log.forEach(x=>x.s = 1); store.set('lt_wlog_'+sid(), log); return out.join(','); }
+// 依雲端紀錄重算，再補上這台裝置還沒進雲端的部分
+function wbFromCloud(rows){
+  const W = {}; let last = 0;
+  rows.forEach(r=>{ const t = Date.parse(r.t)||0; last = Math.max(last, t); const inBook = r.stage==='wbook' && !String(r.mode).startsWith('錯題再練');
+    String(r.hk||'').split(',').filter(Boolean).forEach(p=>{ const c = p.lastIndexOf(':'), k = +p.slice(c+1); wbApply(W, p.slice(0,c), k===1 && !inBook ? 2 : k, t); }); });
+  store.get('lt_wlog_'+sid(), []).forEach(x=>{ if(!x.s || x.t > last) wbApply(W, x.i, x.k, x.t); });
+  WB = W; store.set('lt_wb_'+sid(), WB);
+}
+function wbQuestions(ids){
+  const got = {}, need = {}, snap = store.get('lt_wq_'+sid(), {});
+  ids.forEach(id=>{ if(HKMAP[id]) got[id] = hkQ(HKMAP[id]); else if(id.startsWith('E~')){ const e = EXAM.find(e=>'E~'+wbHash(e.q)===id); if(e) got[id] = examQ(e); } else (need[wbUnit(id)] = need[wbUnit(id)] || new Set()).add(id); });
+  for(const u in need){ const S = need[u], stop = Date.now() + ([...S].every(id=>snap[id]) ? 80 : 2500);   // 由單元題庫找回同一題
+    while(S.size && Date.now() < stop) for(let n=0;n<50 && S.size;n++){ const q = pick(U[u].gens)(); if(!q) continue; q.unit = u; const id = wbIdOf(q); if(S.delete(id)) got[id] = q; }
+    S.forEach(id=>{ if(snap[id]) got[id] = Object.assign({}, snap[id]); });
+  }
+  return ids.filter(id=>got[id]).map(id=>{ const q = got[id], u = wbUnit(id); q.wbid = id; if(u){ q.unit = u; q.q = `<span class="badge rel">${U[u].title}</span><br>` + q.q; } return q; });
+}
+function startWB(){
+  const ids = Object.keys(WB).filter(wbValid).sort((a,b)=>(WB[b].n||0)-(WB[a].n||0) || (WB[b].t||0)-(WB[a].t||0));
+  if(!ids.length){ alert('錯題本是空的！做練習時答錯的題目，會自動收進錯題本。'); return; }
+  const qs = wbQuestions(ids.slice(0,40)).slice(0,20); if(!qs.length){ alert('這些題目暫時讀不出來，請重新整理網頁再試一次。'); return; }
+  runQuiz({id:'wbook', title:'📕 我的錯題本', fixed:shuffle(qs), restart:startWB, wbook:true});
+}
+function wbButton(){ const n = wbCount(); return `<button class="node wbook" id="wbgo"><span class="num">📕</span><span><div class="t">我的錯題本</div><div class="d">${n?`收了 ${n} 題答錯過的題目，在這裡答對就會移出。每次最多練 20 題，常錯的先出。`:'目前沒有錯題。各單元和會考題答錯的題目，都會自動收進來。'}</div></span><span class="pass ${n?'':'ok'}">${n?n+' 題':'✔ 清空'}</span></button>`; }
 (function buildBooks(){
   const L = MODULES.find(m=>m.id==='letters'), B5 = MODULES.find(m=>m.id==='b5'), M3 = MODULES.find(m=>m.id==='mid3');
   const secOf = (M, name) => M.sections.find(s=>s.name===name);
@@ -4131,7 +4165,7 @@ function runQuizNow(cfg){
     fb.innerHTML = (ok?'<b>✔ 答對了！</b> ':'<b>✘ 再想想：</b>'+(q.multi&&q._mine?`你選的是「${q._mine}」，`:'')+'正確答案是「'+(q.type==='order'||q.multi||q.ansText ? ansTextOf(q) : q.ans.map(a=>q.opts[a]).join('」或「'))+'」。<br>') + (q.exp||'');
     if(ok) score++; else wrong.push(q);
     answeredN++; qTimes.push((Date.now()-qStart)/1000);
-    if(q.hkid && !cfg.contest){ wbMark(q.hkid, ok); (cfg._hk = cfg._hk || []).push(q.hkid+':'+(ok?1:0)); }
+    wbMark(q, ok, cfg);
     if(cfg.contest){
       cfg._wrongIdx = cfg._wrongIdx || []; if(!ok) cfg._wrongIdx.push(i);
       ctReport(cfg, answeredN, score, Math.round((Date.now()-t0)/1000), leaves, false);
@@ -4168,7 +4202,7 @@ function runQuizNow(cfg){
       progress[cfg.id]=p; saveProg();
     }
     sendRecord({cls:student.cls, seat:student.seat, name:student.name, stage:cfg.id, stageName:cfg.title, mode: (cfg.redo?'錯題再練':(cfg.contest?'競賽':'正式')) + (flags.length ? '⚠'+flags.join('、') : ''),
-      total:qs.length, correct:score, allCorrect, secs, avg, passed, minAvg:limitMin, limitMin, leaves, awaySecs, hk:(cfg._hk||[]).join(',')});
+      total:qs.length, correct:score, allCorrect, secs, avg, passed, minAvg:limitMin, limitMin, leaves, awaySecs, hk:wbTake()});
     if(cfg.contest){ ctReport(cfg, answeredN, score, secs, leaves, true); return ctResult(cfg, score, qs.length, secs); }
     const nxt = cfg.stage ? nextStage(cfg.stage) : null;
     const nWrong = qs.length - score;
@@ -4217,7 +4251,7 @@ function runQuizNow(cfg){
   render();
 }
 function limitFor(cfg){ if(cfg.contest) return cfg.contest.mins; return cfg.examFixed ? (PART_LIMIT[cfg.id] || CONFIG.EXAM_LIMIT_MIN) : stageLimit(cfg.id); }
-function examQ(e){ const m = Array.isArray(e.a); return {q:e.q, opts:e.opts, ans:m?e.a:[e.a], multi:m, exp:e.exp, tag:e.tag}; }
+function examQ(e){ const m = Array.isArray(e.a); return {q:e.q, opts:e.opts, ans:m?e.a:[e.a], multi:m, exp:e.exp, tag:e.tag, wbid:'E~'+wbHash(e.q)}; }
 function reshuffle(q){ if(q.type==='order' || q.multi || q.keepOrder || q.cols || q.opts.some(o=>/^\(/.test(o))) return q; const order = shuffle(q.opts.map((_,i)=>i)); return Object.assign({}, q, {opts:order.map(i=>q.opts[i]), ans:q.ans.map(a=>order.indexOf(a))}); }
 function stripBig(html){ return html.replace(/<div class="(letter|note|invite|post|grid2|envs)[\s\S]*$/,'（見原題）').replace(/<br>/g,' '); }
 

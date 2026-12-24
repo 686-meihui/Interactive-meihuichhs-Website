@@ -227,6 +227,23 @@ body.quizmode{-webkit-user-select:none;user-select:none;-webkit-touch-callout:no
 .ruler .rbtns{position:absolute;right:56px;bottom:3px;display:flex;gap:6px}
 .ruler .rbtns button{height:28px;padding:0 12px;border:1px solid #14788f;border-radius:14px;background:rgba(255,255,255,.88);color:#0f5f75;font-size:14px;font-weight:700;line-height:1;touch-action:manipulation}
 .annbar button.on[data-ruler]{border-color:#14788f;background:#e0f2f6;color:#0f5f75}
+/* ===== 天干地支・時辰（默背） ===== */
+.gzwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.gz{table-layout:fixed;min-width:700px;font-size:15px}
+.gz th,.gz td{padding:4px 2px;text-align:center;line-height:1.3!important;border:1px solid var(--line)}
+.gz th.rowh{width:84px;cursor:pointer;background:#f6e6c6;color:#7a3e1d;position:sticky;left:0;z-index:2}
+.gz th.rowh small{display:block;font-weight:400;font-size:11px;color:#8a7a66}
+.gz .tm{background:#f3efe6;font-weight:700;font-size:13.5px}
+.gz .mmb{display:inline-flex;flex-direction:column;justify-content:center;align-items:center;min-width:0;width:44px;height:46px;padding:3px 0;margin:0;line-height:1.2;font-size:18px;overflow:hidden;vertical-align:middle}
+.gz .mmb small{display:block;font-size:11px;font-weight:400}
+.gz .na{color:#c9bda8}
+.ckwrap{max-width:600px;margin:0 auto}
+.ckwrap svg{width:100%;height:auto;display:block}
+.ckb{display:inline;cursor:pointer;border:0}
+.ckb rect{fill:#e9dcc4;stroke:#b89c6a;stroke-dasharray:4 3}.ckb text{fill:transparent;font-weight:700}
+.ckb.show rect{fill:#fff3c4;stroke-dasharray:none}.ckb.show text{fill:#b03a2e}
+.joke{background:#eef3fa;border:1px solid #b9c8de;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:17px;line-height:1.8}
+.joke small{display:block;font-size:14px;line-height:1.7;color:#4c5a6e;margin-top:6px}
 /* ===== 做題前：美惠工具箱 ===== */
 .tbx h2{margin:4px 0 6px;font-size:26px;text-align:center}
 .tbx .slogan{text-align:center;font-weight:800;color:#b8322a;font-size:19px;line-height:1.6;margin:0 0 12px}
@@ -337,7 +354,7 @@ const pick = a => a[rnd(a.length)];
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
 const uniq = a => [...new Set(a)];
 const LT = ['A','B','C','D','E','F'];
-const APP_VERSION = '12/22-C（錯題本收錄全部單元）';
+const APP_VERSION = '12/24-C（天干地支・時辰）';
 // 意思相同或相近、不能同時出現在選項中的詞語
 const SYN_GROUPS = [['鳳凰于飛','鸞鳳和鳴','龍鳳呈祥'],['推心置腹','開誠布公'],['目光如炬','高瞻遠矚']];
 const synOf = a => (SYN_GROUPS.find(g=>g.includes(a))||[]).filter(x=>x!==a);
@@ -2492,13 +2509,17 @@ function mzBookHTML(){
   <div class="mmsec"><div class="mmh">一、作者：孟子</div><div class="mmcard" style="text-align:left;line-height:2.3">
     孟子，名軻（${mb('ㄎㄜ')}），${mb('戰國')}鄒（${mb('ㄗㄡ')}）人（今山東省）。大約生於周烈王四年（西元前三七二年），卒於赧（${mb('ㄋㄢˇ')}）王二十六年，年約八十四。<br>
     孟子是戰國時期著名的思想家與教育家，畢生闡（${mb('ㄔㄢˇ')}）揚孔子思想與${mb('儒')}家學說，因此後人尊稱他為${mb('亞聖')}<span class="sub">（至聖＝孔子、復聖＝顏回）</span>。<br>
-    他提倡${mb('性善論')}，主張「${mb('民')}貴君輕」，並奔走列國勸導諸侯施行${mb('仁')}政<span class="sub">（不是「苛政」）</span>。有關他的言論和事蹟，大多記載在《孟子》一書中。</div></div>
+    他提倡${mb('性善論')}，主張「${mb('民')}貴君輕」，並奔走列國勸導諸侯施行${mb('仁')}政<span class="sub">（不是「苛政」）</span>。有關他的言論和事蹟，大多記載在《孟子》一書中。</div>
+    <div class="mmcard" style="text-align:left;line-height:2.3;margin-top:8px"><b>孟子好辯</b>　孟子自己說：「予豈${mb('好辯')}哉？予${mb('不得已')}也。」<br>
+    <span class="sub">語譯：我難道是喜歡辯論嗎？我是不得已啊！</span><br>從這句話可知，孟子在當時以好辯聞名，且論辯詞鋒${mb('犀利')}。</div>
+    <div class="mmcard" style="text-align:left;line-height:2.3;margin-top:8px"><b>後人對孟子的尊崇</b>　對聯：「尊王言必稱${mb('堯舜')}，憂世心同切${mb('孔顏')}。」<br>
+    <span class="sub">上聯：孟子推崇王道（仁政），言談必定稱述堯、舜。<br>下聯：孟子憂心世局，心情和孔子、顏回同樣懇切。</span></div></div>
   <div class="mmsec"><div class="mmh">二、《孟子》一書簡介</div>${tableHTML(['項目','內容'],[
     ['編撰者', `由${mb('孟子')}及${mb('其弟子')}公孫丑、萬章等人編著而成`],
     ['篇數', `全書${mb('七')}篇，每篇皆分${mb('上、下')}。篇幅${mb('長篇')}（不是短小）`],
     ['篇名', `篇名取自該篇${mb('首')}章${mb('開')}頭的幾個字，並${mb('無')}實際意義<div class="sub">七篇：梁惠王、公孫丑、滕文公、離婁、萬章、告子、盡心（各分上、下）</div>`],
     ['內容', `${mb('孟子思想')}（不是孟子傳記）`],
-    ['特色', `《孟子》一書為${mb('語錄體')}（＝記言體；不是編年體、紀傳體），除記載孟子的言行外，還有不少篇章是以${mb('對話')}的方式展開（像《論語》），善用${mb('譬喻')}與${mb('寓言')}說${mb('理')}，論辯詞鋒${mb('犀利')}，氣勢雄健<div class="sub">孟子：「予豈好辯哉？予不得已也。」</div>`],
+    ['特色', `《孟子》一書為${mb('語錄體')}（＝記言體；不是編年體、紀傳體），除記載孟子的言行外，還有不少篇章是以${mb('對話')}的方式展開（像《論語》），善用${mb('譬喻')}與${mb('寓言')}說${mb('理')}，論辯詞鋒${mb('犀利')}，氣勢雄健`],
     ['價值', `在中國${mb('思想')}史和${mb('文學')}史上皆有很高的地位`]])}</div>
   <div class="mmsec"><div class="mmh">三、戰國思想家代表</div>${tableHTML(['學派','代表人物','主要思想'], MZ_SCHOOL.map(x=>[x[0], mb(x[1]), x[2]]))}</div>
   <div class="mmsec"><div class="mmh">四、本文反映孟子文章的哪些特色？（多選：點一下看 ✔ 或 ✘）</div>
@@ -2537,6 +2558,12 @@ function genMzBook(){
     ['《論語》與《孟子》的篇名有什麼共同點？','都取首章開頭的二、三個字，與內容無關',['都依思想內容命名','都以人名為篇名','都由作者親自題名'],'兩書篇名皆取首章開頭的二、三個字，與篇章的思想內容無關。']];
   MZ_SCHOOL.forEach(x=>F.push([`主張「${x[2]}」的代表人物是？`, x[1], MZ_SCHOOL.filter(y=>y[1]!==x[1]).map(y=>y[1]), `${x[0]}：${x[1]}，主張${x[2]}。`]));
   const Q = F.map((f,i)=>()=>mc(f[0], f[1], f[2], f[3], {key:'mb'+i}));
+  [['孟子說：「予豈好辯哉？予不得已也。」由這句話可知孟子的什麼特點？','以好辯聞名，論辯詞鋒犀利',['沉默寡言，不與人爭','語言平實，溫柔敦厚','重利輕義，善於經商'],'「我難道是喜歡辯論嗎？我是不得已啊！」可見孟子在當時以好辯聞名，且論辯詞鋒犀利。'],
+   ['「予豈好辯哉？予不得已也。」這句話是誰說的？','孟子',['孔子','荀子','墨子'],'這是孟子說明自己為何與人論辯的話。'],
+   ['「予豈好辯哉？予不得已也。」的意思是？','我難道是喜歡辯論嗎？我是不得已啊！',['我哪裡懂得辯論？我不能勝任啊！','我非常喜歡辯論，停不下來啊！','我難道害怕辯論嗎？我從來不輸啊！'],'予：我。豈：難道。不得已：不得不如此。'],
+   ['「尊王言必稱堯舜，憂世心同切孔顏。」這副對聯尊崇的人物是？','孟子',['孔子','顏回','荀子'],'孟子推崇王道，言談必稱堯舜；他憂心世局，心情和孔子、顏回同樣懇切。聯中的「孔顏」是用來相比的人物，所以不是孔子或顏回。'],
+   ['「尊王言必稱堯舜，憂世心同切孔顏。」聯中的「孔顏」是指？','孔子、顏回',['孔子、顏真卿','孔明、顏回','孔融、顏真卿'],'孔顏：至聖孔子與復聖顏回。']
+  ].forEach((f,i)=>Q.push(()=>mc(f[0], f[1], f[2], f[3], {key:'mbx'+i})));
   Q.push(()=>{ const no = pick(MZ_FEAT_NO), oks = shuffle(MZ_FEAT_OK).slice(0,3);
     return mc('下列何者「不是」孟子文章的特色？', no, oks, `孟子文章：${MZ_FEAT_OK.join('、')}。「${no}」不是。`, {key:'mbf'+no}); });
   return () => pick(Q)();
@@ -2869,6 +2896,118 @@ function genPast(keys){
     const tag = `<span class="badge" style="background:#7a4b2a;color:#fff">去年段考・114學年第${k[0]==='2'?'二':'三'}次</span> `;
     return {q: tag + q, opts, ans:[a], exp, keepOrder:true, key:'past'+k}; };
 }
+// ===== 天干地支・十二時辰・五更・生肖（默背表＋時辰鐘；段考提分、語文常識共用）=====
+const GZ_G = [['甲','ㄐㄧㄚˇ'],['乙','ㄧˇ'],['丙','ㄅㄧㄥˇ'],['丁','ㄉㄧㄥ'],['戊','ㄨˋ'],['己','ㄐㄧˇ'],['庚','ㄍㄥ'],['辛','ㄒㄧㄣ'],['壬','ㄖㄣˊ'],['癸','ㄍㄨㄟˇ']];
+const GZ_Z = [   // 地支、讀音、起、迄、更、生肖
+  ['子','ㄗˇ',23,1,'三更','鼠'],['丑','ㄔㄡˇ',1,3,'四更','牛'],['寅','ㄧㄣˊ',3,5,'五更','虎'],['卯','ㄇㄠˇ',5,7,'','兔'],
+  ['辰','ㄔㄣˊ',7,9,'','龍'],['巳','ㄙˋ',9,11,'','蛇'],['午','ㄨˇ',11,13,'','馬'],['未','ㄨㄟˋ',13,15,'','羊'],
+  ['申','ㄕㄣ',15,17,'','猴'],['酉','ㄧㄡˇ',17,19,'','雞'],['戌','ㄒㄩ',19,21,'一更','狗'],['亥','ㄏㄞˋ',21,23,'二更','豬']];
+const gzT = z => `${z[2]}～${z[3]} 時`;
+function gzHTML(){
+  const cell = (t, zy) => `<td><span class="mmb" title="點一下看答案">${t}${zy?`<small>${zy}</small>`:''}</span></td>`, na = '<td class="na">—</td>';
+  const row = (name, tds) => `<tr><th class="rowh" title="點一下，整列遮住或顯示">${name}<small>點我整列翻</small></th>${tds.join('')}</tr>`;
+  const pol = (r, deg) => { const a = (deg-90)*Math.PI/180; return [300+r*Math.cos(a), 300+r*Math.sin(a)].map(x=>x.toFixed(1)); };
+  const box = (x, y, ic, t) => `<g class="mmb ckb"><rect x="${x-70}" y="${y-18}" width="140" height="36" rx="8"/><text x="${x+13}" y="${y+7}" text-anchor="middle" font-size="20">${t}</text></g><text x="${x-54}" y="${y+7}" text-anchor="middle" font-size="18" pointer-events="none">${ic}</text>`;
+  let svg = '<circle cx="300" cy="300" r="262" fill="#fffdf7" stroke="#3f5f7d" stroke-width="8"/>';
+  for(let m=0;m<60;m++){ const [a,b] = pol(m%5?250:240, m*6), [c,d] = pol(257, m*6); svg += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#3f5f7d" stroke-width="${m%5?1.5:5}"/>`; }
+  for(let h=1;h<=12;h++){ const [x,y] = pol(284, h*30); svg += `<text x="${x}" y="${+y+8}" text-anchor="middle" font-size="24" font-weight="700" fill="#2f4358">${h}</text>`; }
+  for(let k=0;k<6;k++){ const [x,y] = pol(238, k*60+30); svg += `<line x1="300" y1="300" x2="${x}" y2="${y}" stroke="#b9c6d2" stroke-width="2"/>`; }
+  for(let k=0;k<6;k++){   // 每格 2 小時：夜一個、晝一個
+    const a = GZ_Z[k], b = GZ_Z[k+6], [x,y] = pol(k%3?165:180, k*60).map(Number), night = k<3 ? a : b, day = k<3 ? b : a, h = z => ((z+11)%12)+1;
+    svg += `<text x="${x}" y="${y-34}" text-anchor="middle" font-size="22" font-weight="800" fill="#2f4358">${h(a[2])}～${h(a[3])} 時</text>`
+      + box(x, y-6, '🌙', night[0]+'時'+(night[4]?'・'+night[4]:'')) + box(x, y+35, '☀️', day[0]+'時');
+  }
+  svg += '<circle cx="300" cy="300" r="9" fill="#3f5f7d"/>';
+  return `<div class="mm"><div class="mmbar"><b>一、默背對照表</b><span class="sub">先背背看，再點框框對答案；點左邊標題可以整列翻開</span>
+    <button class="btn ghost small" data-mm="hide">全部遮住</button><button class="btn ghost small" data-mm="show">全部顯示</button></div>
+    <div class="gzwrap"><table class="gz">
+      ${row('十天干', [...GZ_G.map(g=>cell(g[0],g[1])), na, na])}
+      ${row('十二地支', GZ_Z.map(z=>cell(z[0],z[1])))}
+      <tr><th class="rowh" style="cursor:default">現代時間</th>${GZ_Z.map(z=>`<td class="tm">${z[2]}-${z[3]}</td>`).join('')}</tr>
+      ${row('一～五更', GZ_Z.map(z=>z[4]?cell(z[4]):na))}
+      ${row('十二生肖', GZ_Z.map(z=>cell(z[5])))}
+    </table></div>
+    <div class="sub">天干只有十個，和下面的時間、生肖沒有對應關係；地支、時間、更、生肖才是上下對齊。</div></div>
+  <div class="mm"><div class="mmbar"><b>二、時辰鐘</b><span class="sub">時鐘每一格是 2 小時，晚上、白天各有一個時辰</span>
+    <button class="btn ghost small" data-mm="hide">全部遮住</button><button class="btn ghost small" data-mm="show">全部顯示</button></div>
+    <div class="ckwrap"><svg viewBox="0 0 600 600" role="img" aria-label="十二時辰與五更對照鐘">${svg}</svg></div></div>
+  <div class="mm"><div class="mmbar"><b>三、重點觀念</b></div><div class="mmcard" style="text-align:left;line-height:2.1">
+    ・一個時辰＝${mb('2')} 小時，一天有 ${mb('十二')} 個時辰。<br>
+    ・「三更半夜」的三更＝${mb('子')}時（晚上 11 點到凌晨 1 點）。<br>
+    ・五更從${mb('戌')}時開始算：戌（一更）→ 亥（二更）→ 子（三更）→ 丑（四更）→ 寅（五更）。<br>
+    ・天干配地支可以紀年，${mb('六十')}年輪完一次，稱為「一甲子」。例：第九課的「辛未」，天干是${mb('辛')}，地支是${mb('未')}，這一年出生的人屬${mb('羊')}。</div></div>`;
+}
+document.addEventListener('click', e=>{ const h = e.target.closest && e.target.closest('.gz th.rowh'); if(!h) return; const bs = [...h.parentElement.querySelectorAll('.mmb')]; if(!bs.length) return; const on = !bs.every(b=>b.classList.contains('show')); bs.forEach(b=>b.classList.toggle('show', on)); });
+function genGz(){
+  const others = (z, f) => shuffle(uniq(GZ_Z.filter(x=>x!==z).map(f).filter(Boolean))).filter(v=>v!==f(z)).slice(0,3), opp = z => GZ_Z[(GZ_Z.indexOf(z)+6)%12];
+  const note = z => `${z[0]}時＝${gzT(z)}${z[4]?`＝${z[4]}`:''}；地支「${z[0]}」的生肖是${z[5]}。`;
+  const withOpp = (z, f) => [f(opp(z)), ...others(z,f).filter(v=>v!==f(opp(z)))].slice(0,3);   // 差 12 小時的時辰最容易弄混，一定放進選項
+  const K = [
+    ()=>{ const z = pick(GZ_Z); return mc(`古代的「<b>${z[0]}時</b>」，是現代的幾點到幾點？（24 小時制）`, gzT(z), withOpp(z,gzT), note(z), {key:'gzA'+z[0]}); },
+    ()=>{ const z = pick(GZ_Z); return mc(`現代的 <b>${gzT(z)}</b>（24 小時制），是古代的哪個時辰？`, z[0]+'時', withOpp(z,x=>x[0]+'時'), note(z), {key:'gzB'+z[0]}); },
+    ()=>{ const z = pick(GZ_Z.filter(x=>x[4])); return mc(`「<b>${z[4]}</b>」是哪個時辰？`, z[0]+'時', shuffle(GZ_Z.filter(x=>x[4]&&x!==z)).slice(0,3).map(x=>x[0]+'時'), note(z)+'順序：戌（一更）、亥（二更）、子（三更）、丑（四更）、寅（五更）。', {key:'gzC'+z[0]}); },
+    ()=>{ const z = pick(GZ_Z); return mc(`地支「<b>${z[0]}</b>」對應的生肖是？`, z[5], others(z,x=>x[5]), note(z), {key:'gzD'+z[0]}); },
+    ()=>{ const z = pick(GZ_Z); return mc(`生肖「<b>${z[5]}</b>」對應的地支是？`, z[0], others(z,x=>x[0]), note(z), {key:'gzE'+z[0]}); },
+    ()=>{ const i = rnd(9); return mc(`十天干中，「<b>${GZ_G[i][0]}</b>」的下一個是？`, GZ_G[i+1][0], shuffle(GZ_G.filter((g,k)=>k!==i&&k!==i+1)).slice(0,3).map(g=>g[0]), '十天干：甲、乙、丙、丁、戊、己、庚、辛、壬、癸。', {key:'gzF'+i}); },
+    ()=>{ const i = rnd(11); return mc(`十二地支中，「<b>${GZ_Z[i][0]}</b>」的下一個是？`, GZ_Z[i+1][0], shuffle(GZ_Z.filter((g,k)=>k!==i&&k!==i+1)).slice(0,3).map(g=>g[0]), '十二地支：子、丑、寅、卯、辰、巳、午、未、申、酉、戌、亥。', {key:'gzG'+i}); }];
+  return () => pick(K)();
+}
+const JOKE_NIU = `<div class="joke">　　一官遇生辰，吏典聞其屬鼠，乃醵黃金鑄一鼠為壽。官甚喜，曰：「汝等可知奶奶生日，亦在目下乎？」眾吏曰：「不知，請問其屬？」官曰：「小我一歲，丑年生的。」<div style="text-align:right;font-size:14px">（清・游戲主人《笑林廣記・古豔部》〈屬牛〉）</div>
+  <small>生辰：生日。吏典：元、明、清時代府縣裡的官吏。醵：音ㄐㄩˋ，本指眾人集錢一起飲酒，這裡引申為「聚集」。奶奶：這裡是對主婦的尊稱，即「太太」。目下：即眼前，意謂即將到來。</small></div>`;
+function genGzExam(){
+  const W = [8,6,2,5,7,6,3,2,9,8,7,4];
+  const Q = [
+    [`依據農民曆記載，出生年、月、日與時辰各有其代表的重量，把四項相加，便可算出每個人的「八字」重量。下列四人同年同月同日出生，依照表格判斷，哪一個人的八字最重？${tableHTML(['時辰',...GZ_Z.map(z=>z[0])],[['重量（錢）',...W]])}`,['采凱——出生於凌晨 3 點 20 分','智翔——出生於中午 12 點 30 分','欣潔——出生於下午 4 點 50 分','郁婷——出生於傍晚 6 點 10 分'],2,'四人出生年、月、日相同，所以時辰的重量越大，八字越重。(A)寅時：2 錢。(B)午時：3 錢。(C)申時：9 錢，最重。(D)酉時：8 錢。'],
+    [JOKE_NIU+'如果把本文歸類為政治笑話，請問誰加上的標題最適合？',['花栗鼠：酷吏惡行狀','天竺鼠：清官誤國錄','土撥鼠：汙吏賣國篇','米老鼠：貪官現形記'],3,'官員收下金鼠還不滿足，又暗示部下為太太送更貴重的金牛，諷刺官員貪得無厭，所以是「貪官現形記」。'],
+    [JOKE_NIU+'關於「汝等可知奶奶生日，亦在目下乎？」一句的解說，何者正確？',['「汝等」意同：吾輩','「目下」就是：眼前','「奶奶」指的是祖母','全句表現人子的孝心'],1,'(A)汝等：你們；吾輩是我們。(C)奶奶：這裡指太太。(D)全句表現官員的貪婪。'],
+    [JOKE_NIU+'官曰：「小我一歲，丑年生的。」言外之意為何？',['誇耀自己太太很年輕','意謂作壽的時間還早','暗示眾吏鑄金牛作壽','測試眾吏生肖的常識'],2,'官員肖鼠，太太小一歲，丑年生，肖牛；暗示眾吏再鑄一隻「金牛」來祝壽。']];
+  return () => { const n = rnd(Q.length), [q, opts, a, exp] = Q[n]; return {q, opts, ans:[a], exp, key:'gzX'+n}; };
+}
+// ===== 析字修辭（由第九課「辛未狀元」延伸）=====
+function xiziHTML(){
+  const row = (c, how, ans) => [c, how, `<b style="font-size:20px">${mb(ans)}</b>`];
+  return `<div class="mm"><div class="mmbar"><b>析字：把字拆開、合起來的修辭</b><span class="sub">先想一想，再點框框看答案</span>
+    <button class="btn ghost small" data-mm="hide">全部遮住</button><button class="btn ghost small" data-mm="show">全部顯示</button></div>
+  <div class="mmsec"><div class="mmh">一、什麼是析字？</div><div class="mmcard" style="text-align:left;line-height:2">
+    <b>析字</b>（又稱${mb('拆字')}）是利用漢字${mb('形、音、義')}可分可合的特性，透過拆解、組合、增減或借代，產生新意或趣味的修辭技巧。<br><span class="sub">「析字」也可以指辨析字義，或民俗中的測字。</span></div></div>
+  <div class="mmsec"><div class="mmh">二、課文實例：書生的字謎怎麼解？</div>
+    ${tableHTML(['詩句','拆合的方法','謎底'],[
+      row('六經蘊藉胸中久，<br>一劍十年磨在手','「六」字下面加一個「一」、一個「十」','辛'),
+      row('杏花頭上一枝橫，<br>恐洩天機莫露口','「杏」字上面加一橫，去掉下面的「口」','未'),
+      row('一點累累大如斗，<br>卻掩半牀無所有','半個「牀」字，加「大」、加一點','狀'),
+      row('完名直待掛冠歸，<br>本來面目君知否','「完」字拿掉頭上的帽子「宀」（掛冠）','元')])}</div>
+  <div class="mmsec"><div class="mmh">三、化形析字：從字「形」下手</div>
+    <div class="mmcard" style="text-align:left"><b>1. 離合</b>：把字拆成部件，或把部件合成一個字。</div>
+    ${tableHTML(['出處','拆開來','合起來'],[
+      row('《後漢書》、《三國演義》的童謠','千里草','董'), row('（預言「董卓」敗亡）','十日卜','卓'),
+      row('《西遊記》「處世須存心上刃」','心上刃','忍'), row('《西遊記》「修身切記寸邊而」','寸邊而','耐')])}
+    <div class="mmcard" style="text-align:left;margin-top:8px;line-height:2"><b>2. 增損</b>：把字的筆畫增加或減少。<br>
+      《鏡花緣》的「木貝關」，因為避諱而把「木」字少寫一筆，變成「${mb('才')}貝關」；「才」和「貝」合起來，又暗藏一個「${mb('財')}」字。</div></div>
+  <div class="mmsec"><div class="mmh">四、諧音析字：從字「音」下手，常和拆字搭配</div><div class="mmcard" style="text-align:left;line-height:2.1">
+    把「假貨」說成「西貝貨」：<br>假 →（同音）${mb('賈')} →（拆開）${mb('西')}、${mb('貝')} → 西貝貨</div></div>
+  <div class="mmsec"><div class="mmh">五、猜字小測驗</div><div class="mmflow">
+    <div class="mmcard">牛角上綁刀 → ${mb('解')}</div><div class="mmcard">雷響不雨 → ${mb('田')}</div><div class="mmcard">千里相逢 → ${mb('重')}</div></div></div></div>`;
+}
+function genXizi(){
+  const Q = [
+   ['<span class="badge" style="background:#7a4b2a;color:#fff">96 基測一</span> 話語中常出現將字形拆解的趣味，如：「五人共傘，小人全仗大人遮」，將「傘」字析為五個「人」字。下列何者也使用了這種技巧？',['一個人生了怒氣，就變成心的奴隸','十年寒窗苦讀，換來一朝功成名就','他們是姓何的嫁給姓鄭的，正合適','喜歡尼采的人，就讓他們膩在一起'],0,'(A)把「怒」拆成「心」與「奴」，再延伸出「心的奴隸」。(B)「十年」與「一朝」對比，偏映襯。(C)「鄭何氏」諧音「正合適」。(D)「尼采」「膩」偏諧音。'],
+   ['下列哪一個選項<u>不是</u>析字技巧？',['離人心上秋（愁）','欠金合成欽','飛流直下三千尺，疑是銀河落九天','田下而有力（男）'],2,'(C)是誇飾與譬喻，沒有拆合字形。(A)心＋秋＝愁。(B)欠＋金＝欽。(D)田＋力＝男。'],
+   ['下列關於「析字」的說明，何者正確？',['利用漢字形、音、義可分可合的特性，產生新意或趣味','把沒有生命的事物當成人來描寫','用誇張的詞句加深讀者的印象','把兩種相反的事物放在一起對比'],0,'析字又稱拆字。(B)是擬人（轉化），(C)是誇飾，(D)是映襯。'],
+   ['「析字」又稱為什麼？',['拆字','疊字','借代','頂真'],0,'析字又稱拆字，把字拆解、組合，產生新意或趣味。'],
+   ['〈智鬥書生〉中，書生用「六經蘊藉胸中久……本來面目君知否？」暗示自己的身分，運用了哪一種技巧？',['析字','頂真','雙關','層遞'],0,'把詩句中的字拆解、組合，得到「辛未狀元」四字，是析字。'],
+   ['「完名直待掛冠歸」的謎底是「元」。這裡的「掛冠」是指什麼？',['拿掉「完」字上面的「宀」','在「完」字上面加一橫','把「完」字左右對調','取「完」字的同音字'],0,'「冠」是帽子，掛冠就是拿掉帽子；「完」去掉上面的「宀」，就是「元」。'],
+   ['「杏花頭上一枝橫，恐洩天機莫露口」，謎底是「未」。它的方法是？',['「杏」字上加一橫，再去掉「口」','「杏」字拆成「木」和「口」兩個字','「杏」字取同音字','「杏」字左邊加上「口」'],0,'「一枝橫」是加一橫，「莫露口」是去掉「口」：木上加一橫，成為「未」。'],
+   ['東漢末年的童謠「千里草，何青青；十日卜，不得生」，暗指哪一個人？',['董卓','曹操','呂布','袁紹'],0,'千＋里＋草（艹）＝董；十＋日＋卜＝卓。童謠預言董卓敗亡。'],
+   ['《西遊記》：「處世須存心上刃，修身切記寸邊而。」這兩句話勸人要如何？',['忍耐','勤勞','誠實','謙虛'],0,'心上刃＝忍；寸邊而＝耐。勸人處世、修身都要忍耐。'],
+   ['《鏡花緣》把「木貝關」的「木」字少寫一筆，成為「才貝關」，暗藏「財」字。這是化形析字中的哪一種？',['增損：增減筆畫','借用同音字','改變字的聲調','把句子倒過來寫'],0,'把「木」減少一筆變成「才」，是在筆畫上增減，屬於「增損」。'],
+   ['「千里草」合成「董」、「心上刃」合成「忍」，屬於化形析字中的哪一種？',['離合：拆開或組合部件','增損：增減筆畫','諧音：借用同音字','借代：以部分代替全體'],0,'把字拆成部件，或把部件合成一個字，稱為「離合」。'],
+   ['有人把「假貨」說成「西貝貨」，它的轉折過程是？',['假→賈（同音），賈→西、貝（拆字）','假→西（形近），貨→貝（同義）','貨→貝（拆字），假→西（同音）','西→假（同義），貝→貨（同音）'],0,'先用同音字把「假」轉成「賈」，再把「賈」拆成「西」和「貝」，是諧音析字搭配拆字。'],
+   ['猜一個字：「牛角上綁刀」',['解','初','觸','牢'],0,'角＋刀＋牛＝解。'],
+   ['猜一個字：「雷響不雨」',['田','電','雪','畝'],0,'「雷」去掉「雨」，剩下「田」。'],
+   ['猜一個字：「千里相逢」',['重','董','野','理'],0,'「千」和「里」合在一起，就是「重」。'],
+   ['「何處合成愁？離人心上秋。」這兩句詞用了什麼技巧？',['析字：「心」上加「秋」成為「愁」','誇飾：把愁說得比秋天還大','擬人：讓秋天有了心','頂真：上一句結尾和下一句開頭相同'],0,'「秋」在「心」上，合成「愁」字，是析字。']];
+  return () => { const n = rnd(Q.length), [q, opts, a, exp] = Q[n]; return {q, opts, ans:[a], exp, key:'xz'+n}; };
+}
 function l9MapHTML(){
   const sub = (h, body) => `<div class="mmcard" style="text-align:left;margin:6px 0 6px 18px"><b>${h}</b>　${body}</div>`;
   return `<div class="mm"><div class="mmbar"><b>〈射鵰英雄傳─智鬥書生〉課文架構心智圖</b><span class="sub">點一下框框看答案</span>
@@ -3093,6 +3232,8 @@ R5.j7 = () => `<h3>動物成語</h3>${tableHTML(['成語','意思'], AN_ID.map(x
 
 Object.assign(U, {
  j16:{title:'第九課：心智圖', desc:'文體、人稱、課文架構（前言・經過・結局）', read:()=>l9MapHTML()+'<div class="tip">心智圖讀熟了，再按下方按鈕練習課文架構題。</div>', gens:[genL9Map()]},
+ n1:{title:'天干地支・時辰・五更・生肖', desc:'默背對照表、時辰鐘，附〈屬牛〉笑話和八字題', read:()=>gzHTML()+'<div class="tip">背熟了，再按下方按鈕練習。</div>', gens:[genGz(), genGz(), genGzExam()]},
+ j21:{title:'第九課：析字修辭', desc:'從「辛未狀元」學析字：離合、增損、諧音析字，附 96 基測題', read:()=>xiziHTML()+'<div class="tip">讀熟了，再按下方按鈕練習。</div>', gens:[genXizi()]},
  j17:{title:'第九課：習作・閱讀測驗', desc:'見招拆招、小說人物透視鏡、故事山，再做閱讀測驗', read:()=>l9WorkHTML()+'<div class="tip">習作讀熟了，再按下方按鈕做閱讀測驗（考試會附課文）。</div>', gens:[genPast(['3-16','3-48','3-49','3-50']), genL9Work()]},
  j19:{title:'自學三：心智圖・閱讀測驗', desc:'文體、人稱、課文架構，再做閱讀測驗', read:()=>s3MapHTML()+'<div class="tip">心智圖讀熟了，再按下方按鈕練習（考試會附課文）。</div>', gens:[genPast(['2-49','2-50']), genS3()]},
  j20:{title:'自學三：習作・延伸閱讀', desc:'甲、乙兩位醫師談「視病猶親」，比較閱讀 3 題', read:()=>s3WorkHTML()+'<div class="tip">兩篇讀完，再按下方按鈕作答。</div>', gens:[genS3Work()]},
@@ -3123,14 +3264,15 @@ MODULES.push({
      {type:'learn', u:'j11'}, {type:'learn', u:'j0'}, {type:'learn', u:'j1'}, {type:'learn', u:'j8'}, {type:'learn', u:'j2'}, {type:'learn', u:'j3'}, {type:'learn', u:'j4'},
      {type:'mix', id:'q1', title:'合併練習①', desc:'孟子其人其書＋心智圖＋課文重組＋標點＋解釋＋「於」', units:['j11','j0','j1','j8','j2','j3','j4']}]},
    {name:'第七課　我們的饕餮時代（略讀）', stages:[{type:'learn', u:'j12'}, {type:'learn', u:'j13'}, {type:'learn', u:'j14'}]},
-   {name:'第九課　射鵰英雄傳─智鬥書生（略讀）', stages:[{type:'learn', u:'j15'}, {type:'learn', u:'j16'}, {type:'learn', u:'j17'}]},
+   {name:'第九課　射鵰英雄傳─智鬥書生（略讀）', stages:[{type:'learn', u:'j15'}, {type:'learn', u:'j16'}, {type:'learn', u:'j21'}, {type:'learn', u:'j17'}]},
    {name:'自學三　活著，只為病人而生的醫師─范鳳龍（略讀）', stages:[{type:'learn', u:'j18'}, {type:'learn', u:'j19'}, {type:'learn', u:'j20'}]},
+   {name:'語文常識　天干地支與時辰', stages:[{type:'learn', u:'n1'}]},
    {name:'孟子思想與成語', stages:[
      {type:'learn', u:'j5'}, {type:'learn', u:'j6'}, {type:'learn', u:'j7'},
      {type:'mix', id:'q2', title:'合併練習②', desc:'孟子思想＋成語（單元 6～8）', units:['j5','j6','j7']}]},
    {name:'字義・詞成語', stages:[{type:'learn', u:'j9'}, {type:'learn', u:'j10'}]},
    {name:'總複習', stages:[
-     {type:'mix', id:'q3', title:'段考總複習', desc:'單元 1～10 全部混合', units:['j11','j0','j1','j8','j2','j3','j4','j5','j6','j7','j9','j10','j12','j13','j14','j15','j16','j17','j18','j19','j20']}]}
+     {type:'mix', id:'q3', title:'段考總複習', desc:'本書所有單元全部混合', units:['j11','j0','j1','j8','j2','j3','j4','j5','j6','j7','j9','j10','j12','j13','j14','j15','j16','j17','j18','j19','j20','j21','n1']}]}
   ]
 });
 
@@ -3482,23 +3624,24 @@ function wbButton(){ const n = wbCount(); return `<button class="node wbook" id=
        {name:'歷屆整份試卷（104～115 年，按年份練習）', stages:paperStages()},
        {name:'第四冊主題會考題', stages:[e1]}, {name:'第五冊主題會考題', stages:[e2]}]},
     Object.assign({}, M3, {id:'bk8', no:8, title:'段考提分', color:'#b03a2e', sub:M3.sub}),
-    {id:'bk9', no:9, title:'語文常識', color:'#4a6378', sub:'慣用語、歇後語、新聞用語、人物判讀、詠物、顏色的實虛、季節與節慶人物', examName:'會考題',
+    {id:'bk9', no:9, title:'語文常識', color:'#4a6378', sub:'天干地支與時辰、慣用語、歇後語、新聞用語、人物判讀、詠物、顏色的實虛、季節與節慶人物', examName:'會考題',
      src:'國文麻辣 單元15（第五冊主題專區）、單元9 季節判讀、單元3 一詞多義、顏色字與季節節慶人物學習單',
-     sections:[secOf(B5,'語詞篇'), secOf(B5,'人物與詠物篇'), secOf(B5,'顏色與季節節慶篇'),
+     sections:[{name:'天干地支與時辰', stages:[{type:'learn', u:'n1'}]}, secOf(B5,'語詞篇'), secOf(B5,'人物與詠物篇'), secOf(B5,'顏色與季節節慶篇'),
        {name:'會考試題', stages:[{type:'exam', id:'x9', pid:'e2', title:'語詞・人物・詠物・季節會考題', parts:['ci','wu']}]}]}
   ];
   MODULES.length = 0; BOOKS.forEach(b=>MODULES.push(b));
 })();
-let numbering = {};
+let numbering = {};      // 每本書各自編號；同一單元可以放在不同的書裡
+const noOf = (u, mod) => (numbering[mod===undefined?curMod:mod]||{})[u] || (Object.values(numbering).find(n=>n[u])||{})[u];
 
-MODULES.forEach(M=>{ let i=0; M.sections.forEach(s=>s.stages.forEach(st=>{ if(st.type==='learn') numbering[st.u]=++i; })); });
+MODULES.forEach((M,m)=>{ let i=0; numbering[m] = {}; M.sections.forEach(s=>s.stages.forEach(st=>{ if(st.type==='learn') numbering[m][st.u]=++i; })); });
 let curMod = -1;   // -1＝書櫃；進入某本書後為該書的索引
 const pidOf = st => st.pid || st.id;   // 會考題組的過關代號（同一份會考題可以放在不同的書裡）
 function modOf(st){ return MODULES.findIndex(M=>M.sections.some(s=>s.stages.includes(st))); }
 function examStage(mod){ return allStages(mod).find(s=>s.type==='exam'); }
 
 function stageId(st){ return st.type==='learn' ? st.u : st.id; }
-function stageName(st){ return st.type==='learn' ? `單元${numbering[st.u]} ${U[st.u].title}` : st.title; }
+function stageName(st){ return st.type==='learn' ? `單元${noOf(st.u, modOf(st))} ${U[st.u].title}` : st.title; }
 function isPassed(id){ return !!(progress[id] && progress[id].passed); }
 function badgeHTML(id){
   const p = progress[id];
@@ -3768,7 +3911,7 @@ function home(){
     sec.stages.forEach(st=>{
       const id = stageId(st);
       if(st.type==='learn'){ const u=U[st.u];
-        h += `<button class="node learn" data-go="learn:${st.u}"><span class="num">${numbering[st.u]}</span><span><div class="t">${u.title}</div><div class="d">${u.desc}${readDone[st.u]?'・已讀':''}</div></span>${badgeHTML(id)}</button>`;
+        h += `<button class="node learn" data-go="learn:${st.u}"><span class="num">${noOf(st.u)}</span><span><div class="t">${u.title}</div><div class="d">${u.desc}${readDone[st.u]?'・已讀':''}</div></span>${badgeHTML(id)}</button>`;
       } else if(st.type==='hk'){
         h += st.paper ? `<button class="node hk paper" data-go="hk:${st.id}"><span class="num">${st.paper}</span><span><div class="t">${st.title}</div><div class="d">${st.desc}${progress[st.id]&&progress[st.id].tries?`・最佳 ${progress[st.id].best} 題（${hkGrade(st.paper, progress[st.id].best)}）`:''}</div></span>${badgeHTML(id)}</button>` : `<button class="node hk t${st.tier}" data-go="hk:${st.id}"><span class="num">${'基進挑'[st.tier]}</span><span><div class="t">${st.title}</div><div class="d">${st.desc}</div></span>${badgeHTML(id)}</button>`;
       } else if(st.type==='mix'){
@@ -3789,20 +3932,21 @@ function home(){
   document.getElementById('swap').onclick = ()=>{ student=null; store.set('lt_student', null); login(); };
 }
 
-function findStage(pred){ for(const M of MODULES) for(const s of M.sections) for(const st of s.stages) if(pred(st)) return st; }
+function findStage(pred){ const here = MODULES[curMod] && allStages(curMod).find(pred); if(here) return here;   // 先找目前這本書
+  for(const M of MODULES) for(const s of M.sections) for(const st of s.stages) if(pred(st)) return st; }
 function allStages(mod=curMod){ return MODULES[mod].sections.flatMap(s=>s.stages); }
 function nextStage(cur){ const a=allStages(modOf(cur)); const i=a.indexOf(cur); return a[i+1]; }
 
 function learn(uid){
   const u = U[uid];
   app.innerHTML = `<button class="back" id="bk">← 回闖關地圖</button>
-  <h2>單元 ${numbering[uid]}　${u.title}</h2>
+  <h2>單元 ${noOf(uid)}　${u.title}</h2>
   <div class="toolbar"><span class="chip learn">第一步：閱讀學習</span><span class="sub">讀完再按最下方按鈕開始練習</span></div>
   <div class="card">${typeof u.read==='function'?u.read():u.read}</div>
   <div class="readdone"><button class="btn red" id="go">我讀完了，開始練習 →</button></div>`;
   window.scrollTo(0,0);
   document.getElementById('bk').onclick = home;
-  document.getElementById('go').onclick = ()=>{ readDone[uid]=1; saveProg(); startQuiz({id:uid, title:`單元 ${numbering[uid]}　${u.title}`, gens:u.gens.map(g=>({g,u:uid})), stage:findStage(s=>s.u===uid), readUid:uid}); };
+  document.getElementById('go').onclick = ()=>{ readDone[uid]=1; saveProg(); startQuiz({id:uid, title:`單元 ${noOf(uid)}　${u.title}`, gens:u.gens.map(g=>({g,u:uid})), stage:findStage(s=>s.u===uid), readUid:uid}); };
 }
 function startMix(id){
   const st = findStage(s=>s.id===id);
@@ -4262,7 +4406,7 @@ let tMod = 3, lastRows = null;
 function teacherColumns(){
   const cols = [];
   allStages(tMod).forEach(st=>{
-    if(st.type==='learn') cols.push({id:st.u, short:String(numbering[st.u]), name:stageName(st)});
+    if(st.type==='learn') cols.push({id:st.u, short:String(noOf(st.u, modOf(st))), name:stageName(st)});
     else if(st.type==='hk') cols.push({id:st.id, short:st.paper?'卷'+String(st.paper).slice(1):'會'+'基進挑'[st.tier], name:'歷屆會考・'+st.title});
     else if(st.type==='mix') cols.push({id:st.id, short:'合'+'①②③④⑤⑥⑦'[cols.filter(c=>c.short.startsWith('合')).length], name:st.title});
     else st.parts.forEach((g,k)=>cols.push({id:pidOf(st)+g, short:(st.id==='e4'?'去':'考')+(k+1), name:(st.examName||'會考')+'・'+EXAM_GRP[g]}));

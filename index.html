@@ -106,6 +106,37 @@ u.bn{text-decoration:underline wavy;text-underline-offset:4px}
 .node:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(80,60,30,.10)}
 .node .num{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;flex:none;font-family:var(--serif)}
 .node.learn .num{background:var(--blue-soft);color:var(--blue)}
+/* ===== 古文解題（美惠老師帶你一步步解）===== */
+.gwnav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.gwnav button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:22px;padding:4px 13px;font-size:15px;min-height:40px}
+.gwnav button[aria-current]{background:var(--red);color:#fff;border-color:var(--red)}
+.gwnav button.ok:not([aria-current]){color:var(--green);border-color:var(--green)} .gwnav button:disabled{opacity:.5;cursor:default}
+.gwbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+.gwbox h2{border:0;padding:0;margin:0 0 6px}
+.gwtxt{font-family:var(--serif);font-size:23px;line-height:2.15;font-weight:500}
+.gwask{font-family:var(--serif);font-size:21px;font-weight:700;line-height:1.6;margin:12px 0 0;padding-top:12px;border-top:1px dashed var(--line)}
+.gwt{border-radius:4px;padding:2px 0}
+.gwpick .can{cursor:pointer;background:var(--red-soft);padding:4px 5px;margin:0 1px}
+.gwpick .can.punc:not(.hl){background:none;padding:6px 4px;margin:0}
+.gwpick .can:hover,.gwpick .can.punc:not(.hl):hover{outline:2px solid var(--red)}
+.gwt.hl{background:#ffd9d2;padding:4px 5px;margin:0 1px;color:#2b2622}
+.gwt.m-red{outline:2px solid var(--red);padding:2px 3px;margin:0 2px}
+.gwt.m-blue{background:var(--blue-soft);box-shadow:inset 0 -3px var(--blue)}
+.gwt.m-gold{background:var(--gold-soft);box-shadow:inset 0 -3px var(--gold)}
+.gwt.m-key{background:#ffe600;color:#2b2622;padding:2px 5px;font-weight:700}
+.gwt.m-cut::after{content:"✂";color:#fff;background:var(--red);border-radius:5px;padding:2px 7px;margin:0 6px;font-size:17px}
+.gwwhy{background:var(--gold-soft);border-radius:8px;padding:8px 12px;margin:10px 0}
+.gwq{font-weight:700;font-size:18px;margin:8px 0}
+.gwopts{display:grid;gap:8px;margin:10px 0}
+.gwopts button{text-align:left;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:44px}
+.gwopts button.good{background:var(--green-soft);border-color:var(--green);font-weight:700} .gwopts button.bad{background:var(--red-soft);border-color:var(--red)}
+.gwfb{border-radius:8px;padding:8px 12px;margin:10px 0} .gwfb:empty{display:none} .gwfb.g{background:var(--green-soft)} .gwfb.b{background:var(--red-soft)}
+.gwrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.gwrow button{border-radius:10px;padding:8px 20px;min-height:44px;border:1px solid var(--line);background:none;color:var(--ink)} .gwrow button.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.gwvs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0} .gwvs div{border-radius:10px;padding:10px 14px;background:var(--blue-soft)} .gwvs div:last-child{background:var(--gold-soft)} .gwvs b{display:block}
+.gwover{position:fixed;inset:0;z-index:150;background:var(--paper);overflow-y:auto;overscroll-behavior:contain}
+.gwgo{display:block;width:100%;text-align:left;margin:8px 0}
+.node.gw{border-color:#b9cbbd;background:#f7fbf6} .node.gw .num{background:#3f5d4c;color:#fff;font-size:16px}
 .node.mix{border-color:#e8cf95;background:#fffaf0}
 .node.mix .num{background:var(--gold-soft);color:#8a5d00}
 .node.exam{border-color:#e9b7ae;background:#fff7f5}
@@ -354,7 +385,7 @@ const pick = a => a[rnd(a.length)];
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
 const uniq = a => [...new Set(a)];
 const LT = ['A','B','C','D','E','F'];
-const APP_VERSION = '12/25-A（美惠老師的一封信）';
+const APP_VERSION = '12/25-B（古文解題）';
 // 意思相同或相近、不能同時出現在選項中的詞語
 const SYN_GROUPS = [['鳳凰于飛','鸞鳳和鳴','龍鳳呈祥'],['推心置腹','開誠布公'],['目光如炬','高瞻遠矚']];
 const synOf = a => (SYN_GROUPS.find(g=>g.includes(a))||[]).filter(x=>x!==a);
@@ -3454,7 +3485,7 @@ function syncMine(){
         if(String(r.mode).startsWith('錯題再練') || !r.stage) return;
         const id = String(r.stage), total = +r.total||0, correct = +r.correct||0, secs = +r.secs||0;
         const lim = (+r.lim || stageLimit(id)) * 60;
-        const ok = total>0 && correct===total && secs<=lim && (+r.leaves||0)<=CONFIG.LEAVE_ALLOW;
+        const ok = id.startsWith('gw-') || total>0 && correct===total && secs<=lim && (+r.leaves||0)<=CONFIG.LEAVE_ALLOW;
         const x = srv[id] = srv[id] || {tries:0, best:0, n:total, passed:false};
         x.tries++; x.best = Math.max(x.best, correct); x.n = total;
         if(ok && (!x.passed || secs < x.passSecs)){ x.passed = true; x.passSecs = secs; }
@@ -3596,6 +3627,110 @@ function startWB(){
   runQuiz({id:'wbook', title:'📕 我的錯題本', fixed:shuffle(qs), restart:startWB, wbook:true});
 }
 function wbButton(){ const n = wbCount(); return `<button class="node wbook" id="wbgo"><span class="num">📕</span><span><div class="t">我的錯題本</div><div class="d">${n?`收了 ${n} 題答錯過的題目，在這裡答對就會移出。每次最多練 20 題，常錯的先出。`:'目前沒有錯題。各單元和會考題答錯的題目，都會自動收進來。'}</div></span><span class="pass ${n?'':'ok'}">${n?n+' 題':'✔ 清空'}</span></button>`; }
+// =========================================================
+//   古文解題：美惠老師帶你一步步解
+//   一題 = GW 裡的一份資料；之後新增題目只要加資料，不用改程式
+//   T：原文切成小段 [文字, 代號]，標點自動處理；steps：每一招（tap＝在原文上點，qs＝選擇小題）
+// =========================================================
+const GW_STOP = /^[。！？；]$/, GW_PUNC = /^[。！？；，、：]$/;   // 句號、驚嘆號、問號、分號才畫螢光筆
+const GW = {
+'111-24': {title:'孫叔敖之遇楚莊王', src:'111 年會考第 24 題', from:'《呂氏春秋・情欲》', rate:'53%', ask:'關於這段文字的寫作手法，下列說明何者最恰當？',
+T:[['「'],['世人之事君者','a'],['，'],['皆以'],['孫叔敖之遇楚莊王為幸','b'],['，','cut'],['自'],['有道者','c'],['論'],['之','z'],['則'],['不然','n'],['，','p2'],['此'],['楚國之幸','d'],['。','p3'],['楚莊王好周遊田獵'],['，'],['馳騁弋射'],['，'],['歡樂無遺'],['，'],['盡付','j'],['其','q'],['境內之勞與諸侯之憂','r'],['於','y'],['孫叔敖'],['。','p7'],['孫叔敖日夜不'],['息','x'],['，'],['不得顧及'],['養生之事','s'],['，'],['故','g'],['使莊王功績著乎竹帛','e'],['，'],['傳乎後世','f'],['。','p11'],['」']],
+steps:[
+{n:'看題目',h:'先看它問什麼',why:'做題前先看問題，才知道要用什麼眼光讀。',qs:[
+ {q:'題目問的是「寫作手法」。讀的時候，最該注意什麼？',o:[['作者怎麼安排、先說什麼再說什麼',''],['每一個字的意思都要查清楚','不必每個字都懂。先看懂結構，再處理關鍵字。'],['孫叔敖是哪一國人','這是文章的內容，但題目問的是「怎麼寫」。']],ok:'對。問手法，就是在問「結構」，所以第一步是把文章切開。'}]},
+{n:'切一刀',h:'第一招：切一刀',why:'文章變長就會怕。先切成兩塊，一次只看一塊。',stops:1,tap:{q:'螢光筆標出句號，全文有三大句。現在只能切一刀，把「兩種看法」分開，你會切在哪個標點？（逗號也可以點）',can:'punc',ans:['cut'],
+ miss:{p3:'很接近！這個句號把「看法」和「說明」分開。但兩種看法都在這一句裡面，刀要下在更前面。',p7:'這裡是從「楚莊王」換到「孫叔敖」。先找兩種看法的分界，在更前面。',p2:'「不然」是「不是這樣」。轉折已經發生了，再往前一點。',p11:'這裡是全文的結尾，切下去後面就沒有東西了。'},other:'這裡只是句子中間的停頓，前後還在說同一件事。找找看：哪裡開始「換人說話」？',
+ hint:'找「則不然」。它在反對誰？反對的人從哪個字開始說話？',ok:'切對了！前面是「世人」的看法，「自有道者」開始是另一種看法。'},marks:{cut:'cut'}},
+{n:'圈「者」',h:'第二招：圈「……者」，翻成「……的人」',why:'看到「者」就圈起來，常常就能找到「是誰」在說、在做。',tap:{q:'把兩種「……的人」都點出來。',can:['a','b','c','d','r','s'],ans:['a','c'],miss:{b:'這是一件事，不是一種人。',d:'這是一個看法，不是一種人。'},other:'這裡沒有「者」字，再找找看。',hint:'一個在刀的左邊，一個在刀的右邊，最後一個字都是「者」。',ok:'兩種人都找到了。'},marks:{a:'red',c:'red'},qs:[
+ {q:'「世人之事君者」是什麼人？',o:[['世上侍奉國君的人',''],['世上管理事情的人','「事」後面接「君」，在這裡當動詞，不是「事情」。'],['世上發生的國家大事','有「者」字，要翻成「……的人」。']],ok:'「事」當動詞，是「侍奉」。'},
+ {q:'「有道者」這種人，有什麼特徵？',o:[['明白道理，看得比一般人深',''],['正走在道路上','這裡的「道」不是馬路。'],['有錢又有地位','文中沒有說到財富和地位。']],ok:'「世人」對「有道者」：作者安排了兩種眼光。你猜他比較贊成誰？'}]},
+{n:'比看法',h:'第三招：他們對什麼事看法不同？',why:'有兩種人，就會有兩種看法。先找同一件事，再比誰說了什麼。',qs:[
+ {q:'他們在談同一件事，是哪一件？',o:[['孫叔敖遇到楚莊王，受到重用',''],['楚莊王喜歡打獵','這是後面用來說明的內容。'],['孫叔敖生了重病','文中只說他沒空養生，沒有說他生病。']],ok:'同一件事，兩種看法。接著看各自說了什麼。'},
+ {q:'世人認為，這是誰的幸運？',o:[['孫叔敖的幸運',''],['楚國的幸運','這是刀右邊的看法。看刀左邊的句子。'],['世人自己的幸運','看「以……為幸」中間夾的是誰的事。']],ok:'「以……為幸」就是「認為……是幸運」。',m:{b:'blue'}},
+ {q:'有道者認為，這是誰的幸運？',o:[['楚國的幸運',''],['孫叔敖的幸運','「不然」是「不是這樣」，所以答案不會和世人一樣。'],['沒有人幸運','看「此」後面的四個字。']],ok:'「則不然」推翻前面，「此楚國之幸」說出新看法。',m:{d:'gold'}}],
+ end:'<div class="gwvs"><div><b>世人</b>孫叔敖真幸運！</div><div><b>有道者</b>不對，是楚國幸運！</div></div>'},
+{n:'解關鍵字',h:'第四招：代詞要還原，關鍵字要猜準',why:'看到「之」「其」就問：它代替誰？換回去，句子就通了。',marks:{z:'red',n:'red',q:'red',j:'red',y:'red',x:'red',s:'red'},qs:[
+ {q:'「自有道者論之」的「之」，代替什麼？',o:[['孫叔敖遇到楚莊王這件事',''],['有道者','有道者是評論的人，「之」是被評論的事。'],['「的」，沒有代替什麼','「之」放在動詞「論」後面，通常是代詞。']],ok:'動詞後面的「之」，多半是代詞。'},
+ {q:'「盡付其境內之勞……」的「其」，是誰的？',o:[['楚莊王的',''],['孫叔敖的','往前找主詞：是誰在打獵玩樂、把事情交出去？'],['諸侯的','諸侯在後面才出現。往前找主詞。']],ok:'往前找最近的主詞：楚莊王。'},
+ {q:'「盡付……於孫叔敖」是什麼意思？',o:[['把……全部交給孫叔敖',''],['孫叔敖付了很多錢','「付」在這裡是「交付」。'],['把……從孫叔敖那裡拿走','方向相反了。「於」在這裡是「給」。']],ok:'先把中間很長的一串括起來，看外面的骨架：盡付（……）於孫叔敖。',m:{r:'gold'}},
+ {q:'「日夜不息，不得顧及養生之事」，寫出孫叔敖怎麼樣？',o:[['忙到沒休息，也沒空保養身體',''],['日夜呼吸急促，無法生活','「息」在這裡是「休息」。'],['忙著賺錢養活家人','「養生」是保養身體，不是養家。']],ok:'莊王在玩，孫叔敖在累。這樣還是孫叔敖的幸運嗎？'}]},
+{n:'找因果',h:'第五招：找因果',tap:{q:'看到哪個字，就暗示你：此字前面是原因，後面是結果？',can:['j','z','q','x','g','y'],ans:['g'],miss:{},other:'這個字不是因果的信號，再找找看。',hint:'在最後兩句裡找。',ok:'找到了，就是「故」，意思是「所以」。前面是原因，後面是結果。'},marks:{g:'key',e:'gold',f:'gold'},qs:[
+ {q:'莊王的功績能「著乎竹帛，傳乎後世」，原因是什麼？',o:[['孫叔敖日夜操勞，替他治理國家',''],['莊王打獵的本領高強','打獵是他玩樂的事，不是功績的來源。'],['莊王很會寫文章','「竹帛」指史書，是別人記下他的功績。']],ok:'結果的好處落在楚國和莊王身上，正好回頭證明「此楚國之幸」。'}]},
+{n:'說文旨',h:'第六招：一句話說文旨',why:'把「比看法」和「找因果」合起來，就是文旨。',qs:[
+ {q:'哪一句最能說出全文的重點？',o:[['孫叔敖辛勞治國，成就莊王功績，真正幸運的是楚國',''],['孫叔敖遇到賞識自己的君王，非常幸運','這是世人的看法，正好被作者推翻。'],['君王應該多打獵，才能名留青史','功績的原因不是打獵。看「故」的前面。'],['做人要懂得養生，不要太勞累','養生只是用來說明孫叔敖有多辛苦。']],ok:'文旨通常在「被肯定的那個看法」裡，不在被推翻的那一邊。'}]},
+{n:'作答',h:'回到題目，選答案',why:'拿選項的每一小段，回文章找證據。有一段對不上，就刪掉。',qs:[
+ {ask:1,o:[['先提出世俗看法，再以不同論點反駁',''],['先從正、反兩面論述，再另舉他例說明','前半好像對，但後半「另舉他例」找不到。文章從頭到尾只談孫叔敖和楚莊王。'],['先記敘孫叔敖事蹟，再評論楚莊王功績','文章一開頭是「世人的看法」，不是事蹟。'],['先以楚莊王觀點闡述，再從孫叔敖立場反駁','說話的人是「世人」和「有道者」，莊王和孫叔敖都沒有發表看法。']],ok:'世俗看法＝世人之事君者；不同論點反駁＝自有道者論之則不然。你第一刀切對，答案就出來了。'}]},
+{n:'帶走',h:'下一篇，自己來',end:`<ol><li><b>切一刀</b>：找最大的轉折。</li><li><b>圈「者」</b>：翻成「……的人」，想特徵。</li><li><b>比看法</b>：同一件事，誰怎麼說？</li><li><b>解關鍵字</b>：之、其代替誰？</li><li><b>找因果</b>：看到「故」，前面是因，後面是果。</li><li><b>說文旨</b>：站在被肯定的那一邊。</li></ol><details><summary>看全文語譯</summary><p>世上侍奉國君的人，都認為孫叔敖能遇到楚莊王是他的幸運。從明白道理的人來看，卻不是這樣，這其實是楚國的幸運。楚莊王喜歡四處遊玩打獵、騎馬射箭，盡情玩樂，把國內的辛勞和應付諸侯的憂慮，全部交給孫叔敖。孫叔敖日夜不得休息，沒空保養身體，所以才使莊王的功績記載在史書上，流傳到後代。</p></details>`}]}
+};
+function gwRun(host, G, onDone){
+  const S = G.steps, T = G.T.map(([w,d],i)=>[w, d || (GW_PUNC.test(w) ? 'p_'+i : '')]);
+  const punc = T.filter(t=>GW_PUNC.test(t[0])).map(t=>t[1]);
+  host.innerHTML = `<div class="gwnav" aria-label="步驟"></div><div class="gwbox"><div class="gwtxt"></div><p class="gwask">${G.ask}</p></div><div class="gwbox gwpanel" aria-live="polite"></div>`;
+  const $ = s => host.querySelector(s), txt = $('.gwtxt'), pan = $('.gwpanel');
+  let mk = {}, ok = new Set(), i = 0, k = 0, got = [], stops = false, slip = false, items = 0, first = 0, sent = false; const t0 = Date.now();
+  const mix = a => a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+  const can = t => t ? (t.can==='punc' ? punc : t.can) : [];
+  const draw = t => { const C = can(t); txt.className = 'gwtxt' + (t?' gwpick':'');
+    txt.innerHTML = T.map(([w,d])=>{ if(!d) return w; const c = C.includes(d) && !got.includes(d);
+      return `<span class="gwt ${mk[d]?'m-'+mk[d]:''} ${GW_PUNC.test(w)?'punc':''} ${stops&&GW_STOP.test(w)?'hl':''} ${c?'can':''}" data-d="${d}" ${c?'role="button" tabindex="0"':''}>${w}</span>`; }).join(''); };
+  const nav = () => { $('.gwnav').innerHTML = S.map((s,j)=>`<button data-j="${j}" ${j===i?'aria-current="step"':''} class="${ok.has(j)?'ok':''}" ${j>0&&!ok.has(j-1)?'disabled':''}>${ok.has(j)?'✓ ':''}${s.n}</button>`).join(''); };
+  const head = s => `<h2>${s.h}</h2>${s.why?`<div class="gwwhy">${s.why}</div>`:''}`;
+  const fb = (t,g) => { const f = $('.gwfb'); f.className = 'gwfb '+(g?'g':'b'); f.textContent = t; };
+  const next = (t,f) => { const r = $('.gwrow'); r.innerHTML = `<button class="go">${t}</button>`; r.firstChild.onclick = f; r.firstChild.focus({preventScroll:true}); };
+  const count = () => { items++; if(!slip) first++; slip = false; };
+  function open(j){ i = j; k = 0; got = []; slip = false; nav(); const s = S[j]; if(s.stops) stops = true;
+    if(s.tap && !ok.has(j)){ draw(s.tap); pan.innerHTML = head(s)+`<div class="gwq">${s.tap.q}</div><div class="gwfb"></div><div class="gwrow"><button class="hint">給我提示</button></div>`; $('.hint').onclick = ()=>fb('提示：'+s.tap.hint, 1); }
+    else ask(); }
+  function ask(){ const s = S[i], Q = (s.qs||[])[k]; if(!k) Object.assign(mk, s.marks||{}); draw();
+    if(!Q) return fin();
+    const again = ok.has(i);
+    pan.innerHTML = head(s)+`<div class="gwq">${Q.ask?G.ask:Q.q}</div><div class="gwopts">${mix(Q.o).map(o=>`<button data-r="${o[1]}">${o[0]}</button>`).join('')}</div><div class="gwfb"></div><div class="gwrow"></div>`;
+    const B = [...pan.querySelectorAll('.gwopts button')];
+    B.forEach(b=>b.onclick=()=>{ if(b.dataset.r){ b.className='bad'; slip = true; return fb(b.dataset.r, 0); }
+      b.className='good'; B.forEach(x=>x.disabled=true); if(!again) count(); fb(Q.ok, 1); Object.assign(mk, Q.m||{}); draw(); k++;
+      if(s.qs[k]) next('下一題', ask); else { ok.add(i); nav(); if(s.end) $('.gwfb').insertAdjacentHTML('afterend', s.end); next('下一招', ()=>open(i+1)); } }); }
+  function fin(){ const s = S[i], last = i===S.length-1; ok.add(i); nav();
+    pan.innerHTML = head(s)+(s.end||`<div class="gwfb g">${s.tap?s.tap.ok:''}</div>`)+'<div class="gwrow"></div>';
+    if(last && !sent){ sent = true; if(onDone) onDone({items, first, secs:Math.max(1, Math.round((Date.now()-t0)/1000))}); }
+    next(last?'從頭再練一次':'下一招', ()=>{ if(last) gwRun(host, G, onDone); else open(i+1); }); }
+  function tap(d){ const s = S[i], t = s.tap; if(!t || !$('.hint') || !can(t).includes(d) || got.includes(d)) return;
+    if(!t.ans.includes(d)){ slip = true; return fb((t.miss||{})[d]||t.other, 0); }
+    got.push(d); mk[d] = s.marks[d]; draw(t);
+    if(got.length < t.ans.length) return fb('對，再找一個。', 1);
+    count(); Object.assign(mk, s.marks||{}); draw(); fb(t.ok, 1); if(!s.qs){ ok.add(i); nav(); }
+    next(s.qs?'繼續':'下一招', ()=>s.qs?ask():open(i+1)); }
+  txt.onclick = e => { const c = e.target.closest('.can'); if(c) tap(c.dataset.d); };
+  txt.onkeydown = e => { const c = e.target.closest('.can'); if(c && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); tap(c.dataset.d); } };
+  $('.gwnav').onclick = e => { const b = e.target.closest('button'); if(b) open(+b.dataset.j); };
+  open(0);
+}
+// 開在書裡（一頁），或蓋在成績頁上面（關掉就回到原本的成績）
+const gwIntro = id => { const G = GW[id]; return `<h2>${G.title}</h2><p class="sub">${G.src}・${G.from}${G.rate?`・當年全國通過率 ${G.rate}`:''}</p>`; };
+function gwDone(id){ return r => {
+  const key = 'gw-'+id, p = progress[key] || {tries:0, best:0, n:r.items, passed:false};
+  p.tries++; p.n = r.items; p.best = Math.max(p.best, r.first);
+  if(!p.passed){ p.passed = true; p.passSecs = r.secs; p.passAt = new Date().toISOString(); }
+  progress[key] = p; saveProg();
+  if(student) sendRecord({cls:student.cls, seat:student.seat, name:student.name, stage:key, stageName:'古文解題・'+GW[id].title, mode:'策略練習', total:r.items, correct:r.first,
+    allCorrect:r.first===r.items, secs:r.secs, avg:Math.round(r.secs/r.items*10)/10, passed:true, minAvg:0, limitMin:0, leaves:0, awaySecs:0, hk:''});
+}; }
+function gwPage(id){
+  app.innerHTML = `<button class="back" id="bk">← 回闖關地圖</button>${gwIntro(id)}<div id="gwhost"></div>`;
+  window.scrollTo(0,0); document.getElementById('bk').onclick = home;
+  gwRun(document.getElementById('gwhost'), GW[id], gwDone(id));
+}
+function gwOver(id){
+  const o = document.createElement('div'); o.className = 'gwover';
+  o.innerHTML = `<div class="wrap"><button class="back">← 回到成績</button>${gwIntro(id)}<div class="gwhost"></div></div>`;
+  document.body.appendChild(o); document.body.style.overflow = 'hidden';
+  o.querySelector('.back').onclick = ()=>{ o.remove(); document.body.style.overflow = ''; };
+  gwRun(o.querySelector('.gwhost'), GW[id], gwDone(id));
+}
+document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-gw]'); if(b) gwOver(b.dataset.gw); });
+// 作答結束後，這一回若有老師帶解的題目，就列出來（答對、答錯都能看）
+const gwLinks = qs => { const L = qs.filter(q=>GW[q.hkid]); return L.length ? `<div class="gwbox" style="text-align:left"><b>✂ 美惠老師帶你一步步解</b>${L.map(q=>`<button class="btn ghost gwgo" data-gw="${q.hkid}">${GW[q.hkid].src}　${GW[q.hkid].title} →</button>`).join('')}</div>` : ''; };
+
 (function buildBooks(){
   const L = MODULES.find(m=>m.id==='letters'), B5 = MODULES.find(m=>m.id==='b5'), M3 = MODULES.find(m=>m.id==='mid3');
   const secOf = (M, name) => M.sections.find(s=>s.name===name);
@@ -3603,6 +3738,7 @@ function wbButton(){ const n = wbCount(); return `<button class="node wbook" id=
   const e1 = st(L,'e1'), e2 = st(B5,'e2');
   const m7 = st(L,'m7'); m7.title = '第四冊總複習';
   const soon = (no, title, color, note) => ({id:'bk'+no, no, title, color, soon:true, note, sub:'準備中', sections:[]});
+  const gwStage = id => ({type:'gw', id:'gw-'+id, g:id, title:GW[id].title, desc:GW[id].src+'・'+GW[id].from});
   const BOOKS = [
     {id:'bk1', no:1, title:'標點符號', color:'#8b3a3a', sub:'標點符號', note:'教材整理中，先練歷屆會考題。〈生於憂患死於安樂〉的標點練習在第八本書「段考提分」。', sections:[{name:'歷屆會考試題', stages:hkStages('標點')}]},
     {id:'bk2', no:2, title:'文字構造（六書）', spine:'文字構造', color:'#2f5d62', sub:'六書', note:'教材整理中，先練歷屆會考題。', sections:[{name:'歷屆會考試題', stages:hkStages('六書')}]},
@@ -3627,7 +3763,9 @@ function wbButton(){ const n = wbCount(); return `<button class="node wbook" id=
     {id:'bk9', no:9, title:'語文常識', color:'#4a6378', sub:'天干地支與時辰、慣用語、歇後語、新聞用語、人物判讀、詠物、顏色的實虛、季節與節慶人物', examName:'會考題',
      src:'國文麻辣 單元15（第五冊主題專區）、單元9 季節判讀、單元3 一詞多義、顏色字與季節節慶人物學習單',
      sections:[{name:'天干地支與時辰', stages:[{type:'learn', u:'n1'}]}, secOf(B5,'語詞篇'), secOf(B5,'人物與詠物篇'), secOf(B5,'顏色與季節節慶篇'),
-       {name:'會考試題', stages:[{type:'exam', id:'x9', pid:'e2', title:'語詞・人物・詠物・季節會考題', parts:['ci','wu']}]}]}
+       {name:'會考試題', stages:[{type:'exam', id:'x9', pid:'e2', title:'語詞・人物・詠物・季節會考題', parts:['ci','wu']}]}]},
+    {id:'bk10', no:10, title:'古文解題', color:'#3f5d4c', sub:'跟著美惠老師的步驟，一刀一刀把古文讀懂', gwbook:true,
+     sections:[{name:'期末考範圍', stages:[gwStage('111-24')]}]}
   ];
   MODULES.length = 0; BOOKS.forEach(b=>MODULES.push(b));
 })();
@@ -3842,7 +3980,7 @@ function home(){
   <button class="btn ghost small" id="swap" style="margin-left:auto">換人登入</button></div>
   ${M.wbook?`<div class="card how"><b>闖關方式：</b><span class="chip" style="background:#e6f0e2;color:#3d6b37">基礎</span>→<span class="chip" style="background:#f6ead2;color:#8a5d00">進階</span>→<span class="chip" style="background:#f6dcd8;color:#9c3328">挑戰</span>
   <span>同一題型由易到難練。C 程度先把<b>基礎</b>練到全對，B 程度主攻<b>進階</b>，A 程度直接挑戰<b>挑戰</b>題。每關全對才算過關；答錯的題目會自動收進「我的錯題本」。</span></div>`:''}
-  ${M.soon||M.wbook?'':`<div class="card how"><b>闖關方式：</b><span class="chip learn">📖 單元</span>先閱讀重點，再分項練習
+  ${M.gwbook?`<div class="card how"><b>練習方式：</b><span>照著步驟，在原文上點一點、選一選。點錯會有提示，可以再試；走完全部步驟就算完成。</span></div>`:''}${M.soon||M.wbook||M.gwbook?'':`<div class="card how"><b>闖關方式：</b><span class="chip learn">📖 單元</span>先閱讀重點，再分項練習
   <span>→</span><span class="chip mix">🔀 合併</span>混合複習 ${exs.length?`<span>→</span><span class="chip exam">🏆 ${M.examName||'會考'}</span>挑戰${M.examName?'全卷':'真題'}`:''}
   <span>｜每回 ${CONFIG.ROUND_N} 題，<b>全對</b>且在 <b>${CONFIG.LIMIT_MIN} 分鐘內</b>完成才算過關${exs.length?`（${M.examName||'會考'}每組 ${CONFIG.EXAM_LIMIT_MIN} 分鐘）`:''}；作答中離開頁面也不算過關</span></div>`}
   ${CONFIG.GAS_URL?'':'<div class="warn">（尚未設定成績回傳網址：成績只會存在這台電腦。）</div>'}`;
@@ -3857,6 +3995,8 @@ function home(){
         h += `<button class="node learn" data-go="learn:${st.u}"><span class="num">${noOf(st.u)}</span><span><div class="t">${u.title}</div><div class="d">${u.desc}${readDone[st.u]?'・已讀':''}</div></span>${badgeHTML(id)}</button>`;
       } else if(st.type==='hk'){
         h += st.paper ? `<button class="node hk paper" data-go="hk:${st.id}"><span class="num">${st.paper}</span><span><div class="t">${st.title}</div><div class="d">${st.desc}${progress[st.id]&&progress[st.id].tries?`・最佳 ${progress[st.id].best} 題（${hkGrade(st.paper, progress[st.id].best)}）`:''}</div></span>${badgeHTML(id)}</button>` : `<button class="node hk t${st.tier}" data-go="hk:${st.id}"><span class="num">${'基進挑'[st.tier]}</span><span><div class="t">${st.title}</div><div class="d">${st.desc}</div></span>${badgeHTML(id)}</button>`;
+      } else if(st.type==='gw'){
+        h += `<button class="node gw" data-go="gw:${st.g}"><span class="num">✂</span><span><div class="t">${st.title}</div><div class="d">${st.desc}</div></span>${isPassed(id)?`<span class="pass ok">✔ 完成 <small>第一次就對 ${progress[id].best}/${progress[id].n}</small></span>`:'<span class="pass none">未開始</span>'}</button>`;
       } else if(st.type==='mix'){
         h += `<button class="node mix" data-go="mix:${st.id}"><span class="num">合</span><span><div class="t">${st.title}</div><div class="d">${st.desc}</div></span>${badgeHTML(id)}</button>`;
       } else {
@@ -3868,7 +4008,7 @@ function home(){
   });
   if(M.src) h += `<footer>資料來源：${M.src}。</footer>`;
   app.innerHTML = h; window.scrollTo(0,0);
-  app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ const [t,id]=b.dataset.go.split(':'); if(t==='learn') learn(id); else if(t==='mix') startMix(id); else if(t==='hk') startHK(findStage(s=>s.id===id)); else startExam(findStage(s=>s.id===id)); });
+  app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ const [t,id]=b.dataset.go.split(':'); if(t==='learn') learn(id); else if(t==='mix') startMix(id); else if(t==='gw') gwPage(id); else if(t==='hk') startHK(findStage(s=>s.id===id)); else startExam(findStage(s=>s.id===id)); });
   const wb = document.getElementById('wbgo'); if(wb) wb.onclick = startWB;
   document.getElementById('ctjoin').onclick = contestEntry;
   document.getElementById('toshelf').onclick = ()=>{ curMod = -1; home(); };
@@ -4323,6 +4463,7 @@ function runQuizNow(cfg){
       ${nxt && passed?'<button class="btn ghost" id="next">下一關 →</button>':''}
     </div>
     ${official?stickerHTML({t:new Date().toISOString(), stage:cfg.id, mode:(cfg.contest?'競賽':'正式')+(flags.length?'⚠'+flags.join('、'):''), total:qs.length, correct:score}):''}
+    ${gwLinks(qs)}
     ${wrong.length?`<div class="wronglist"><h3>錯題整理</h3><ol>${wrong.map(q=>`<li>${stripBig(q.q)}<br><b class="k">答案：${q.ansText || q.ans.map(a=>q.opts[a]).join('／')}</b><br><span class="sub">${q.exp||''}</span></li>`).join('')}</ol></div>`:''}
     </div>`;
     window.scrollTo(0,0);
@@ -4351,6 +4492,7 @@ function teacherColumns(){
   allStages(tMod).forEach(st=>{
     if(st.type==='learn') cols.push({id:st.u, short:String(noOf(st.u, modOf(st))), name:stageName(st)});
     else if(st.type==='hk') cols.push({id:st.id, short:st.paper?'卷'+String(st.paper).slice(1):'會'+'基進挑'[st.tier], name:'歷屆會考・'+st.title});
+    else if(st.type==='gw') cols.push({id:st.id, short:'古'+(cols.length+1), name:'古文解題・'+st.title});
     else if(st.type==='mix') cols.push({id:st.id, short:'合'+'①②③④⑤⑥⑦'[cols.filter(c=>c.short.startsWith('合')).length], name:st.title});
     else st.parts.forEach((g,k)=>cols.push({id:pidOf(st)+g, short:(st.id==='e4'?'去':'考')+(k+1), name:(st.examName||'會考')+'・'+EXAM_GRP[g]}));
   });
@@ -4513,6 +4655,7 @@ function renderTeacher(rows){
     const lv = +r.leaves || 0; c.leaves += lv; s.leaves = (s.leaves||0) + lv;
     c.tries++; c.best = Math.max(c.best, +r.correct); c.n = r.total;
     const allC = +r.correct === +r.total;
+    if(String(r.stage).startsWith('gw-')){ if(!c.pass) c.pass = {secs:+r.secs, avg:+r.avg, tries:c.tries, t:r.t}; return; }   // 古文解題：走完就算完成
     if(allC && +r.secs > lim(r.stage)) c.fastAll++;
     if(allC && +r.secs <= lim(r.stage) && lv <= CONFIG.LEAVE_ALLOW && !c.pass) c.pass = {secs:+r.secs, avg:+r.avg, tries:c.tries, t:r.t};
   });

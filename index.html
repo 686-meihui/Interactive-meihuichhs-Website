@@ -416,7 +416,7 @@ const pick = a => a[rnd(a.length)];
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
 const uniq = a => [...new Set(a)];
 const LT = ['A','B','C','D','E','F'];
-const APP_VERSION = '12/29-D（一甲子圖、推算年份）';
+const APP_VERSION = '12/29-E（天干地支自動出算年題）';
 // 意思相同或相近、不能同時出現在選項中的詞語
 const SYN_GROUPS = [['鳳凰于飛','鸞鳳和鳴','龍鳳呈祥'],['推心置腹','開誠布公'],['目光如炬','高瞻遠矚']];
 const synOf = a => (SYN_GROUPS.find(g=>g.includes(a))||[]).filter(x=>x!==a);
@@ -3017,11 +3017,35 @@ function genGzYear(){
     [`古人以「子、丑、寅、卯、辰、巳、午、未、申、酉、戌、亥」十二地支計時。有一次${pn('佳佳')}自午時連續工作至丑時，他可能工作了幾小時？`,['7','8','10','14'],3,'午時是上午 11 點到下午 1 點，丑時是凌晨 1 點到 3 點。<br>最短：下午 1 點做到凌晨 1 點，12 小時。<br>最長：上午 11 點做到凌晨 3 點，16 小時。<br>所以可能是 12～16 小時，選項中只有 14 符合。'],
     [`${pn('阿凱')}是己巳年出生的，他應該是屬於下列哪一個生肖？`,['龍','蛇','馬','羊'],1,'看生肖，只要看<b>地支</b>。己巳年的地支是「巳」，對應蛇。辰是龍，午是馬，未是羊。'],
     [`${pn('志明')}買了一本健康書籍，裡面介紹每一個時辰的養生法，其中有一段文字描述：「晚餐宜清淡，宜少吃，可飲酒一小杯。晚飯後可在庭院散步，觀落霞，聽鳥鳴。」根據這段文字內容判斷，此時辰應為下列何者？`,['子時','午時','卯時','酉時'],3,'線索是「晚餐」和「觀落霞」，所以是傍晚。酉時是下午 5 點到 7 點。子時是晚上 11 點到凌晨 1 點，午時是中午 11 點到 1 點，卯時是清晨 5 點到 7 點。'],
-    [`下圖為一般上班族一天之中，工作效率與時間分布的狀況圖。根據圖表判斷，一般上班族在下列哪一個時段的工作效率最高？${bars}`,['巳時','午時','未時','申時'],3,'最高的長條是 28，時間是 16:00，也就是下午 4 點。申時是下午 3 點到 5 點。<br>巳時（10:00）是 20，午時（12:00）是 18，未時（14:00）是 13。'],
-    ['2026 年是丙午年，請問 2027 年是什麼年？',['丙未','丁午','丁未','戊申'],2,`過一年，天干和地支<b>都要</b>往後走一格：丙→丁，午→未。${gzLine(2026,2028).replace('gzc"><span class="y">2027','gzc ok"><span class="y">2027').replace('gzc ok"><span class="y">2028','gzc"><span class="y">2028')}「丙未」只走地支，「丁午」只走天干，「戊申」多走一格，是 2028 年。`],
-    [`${pn('佳佳')}今年國三，她是 2012 年出生的。已知 2026 年是丙午年，請問${pn('佳佳')}出生那一年是什麼年？`,['壬午','丙辰','壬辰','癸巳'],2,`相差 14 年，從丙午往回走。${gzLine(2026,2012)}天干 10 年一圈，14 − 10 ＝ 4，退 4 格：丙→乙→甲→癸→壬。<br>地支 12 年一圈，14 − 12 ＝ 2，退 2 格：午→巳→辰。<br>「壬午」只推天干，「丙辰」只推地支，「癸巳」少退一格，是 2013 年。`]];
+    [`下圖為一般上班族一天之中，工作效率與時間分布的狀況圖。根據圖表判斷，一般上班族在下列哪一個時段的工作效率最高？${bars}`,['巳時','午時','未時','申時'],3,'最高的長條是 28，時間是 16:00，也就是下午 4 點。申時是下午 3 點到 5 點。<br>巳時（10:00）是 20，午時（12:00）是 18，未時（14:00）是 13。']];
   return () => { const n = rnd(Q.length), [q, opts, a, exp] = Q[n]; return {q, opts, ans:[a], exp, key:'gzY'+n}; };
 }
+// 算年的題目：系統自動出題（往後推、往前推、算生肖、一甲子）
+const gzName = y => gzOf(y)[0][0] + gzOf(y)[1][0];
+function gzSteps(from, to){
+  const k = Math.abs(to-from), d = to>from ? 1 : -1, w = d>0 ? '進' : '退';
+  const one = (nm, n, i) => { const m = k%n, path = Array.from({length:m+1},(_,j)=>gzOf(from+d*j)[i][0]).join('→');
+    return `${nm} ${n} 年一圈，` + (k<n ? `${k} 年不到一圈，直接${w} ${k} 格：${path}。` : m ? `${k} − ${k-m} ＝ ${m}，${w} ${m} 格：${path}。` : `${k} 年剛好走完整圈，不用動，還是「${gzOf(to)[i][0]}」。`); };
+  return {g:one('天干',10,0), z:one('地支',12,1), k, dir:d>0?'往後走':'往回走'};
+}
+function genGzCalc(){
+  const BASE = 2026, bn = gzName(BASE), fill = (ok, L) => uniq(L.filter(x=>x!==ok)).slice(0,3);
+  const year = to => { const ok = gzName(to), [g,z] = gzOf(to), [g0,z0] = gzOf(BASE), S = gzSteps(BASE, to), dd = to>BASE?1:-1;
+    const ds = fill(ok, [...shuffle([g[0]+z0[0], g0[0]+z[0], gzName(to-dd)]), gzName(to+dd), gzName(to+2*dd), gzName(to-2*dd)].filter(x=>x!==bn));
+    return mc(`${BASE} 年是<b>${bn}</b>年，請問 <b>${to}</b> 年是什麼年？`, ok, ds, `相差 ${S.k} 年，從${bn}${S.dir}。${gzLine(BASE,to)}${S.g}<br>${S.z}<br>所以 ${to} 年是<b>${ok}</b>年。`, {key:'gzK'+to}); };
+  const J = [[1911,'辛亥革命發生在 1911 年'],[1894,'甲午戰爭發生在 1894 年'],[1984,'1984 年'],[2008,'2008 年'],[2020,'2020 年'],[2012,'2012 年']];
+  const T = {
+    f:()=>year(BASE + 1 + rnd(15)),
+    b:()=>year(BASE - 2 - rnd(17)),
+    s:()=>{ const to = BASE - 2 - rnd(17), z = gzOf(to)[1], S = gzSteps(BASE, to), nb = d=>gzOf(to+d)[1][5];
+      return mc(`${BASE} 年是${bn}年，生肖屬馬。請問 <b>${to}</b> 年農曆新年以後出生的人，生肖屬什麼？`, z[5], fill(z[5], shuffle([nb(1),nb(-1),nb(2),nb(-2),nb(6)])), `看生肖，只要推<b>地支</b>。相差 ${S.k} 年，從「午」往回走。${gzLine(BASE,to)}${S.z}<br>「${z[0]}」對應的生肖是<b>${z[5]}</b>。`, {key:'gzS'+to}); },
+    j:()=>{ if(rnd(4)===0) return mc(`2026 年是<b>丙午</b>年，請問<b>上一個</b>丙午年是哪一年？`, '1966 年', ['2014 年','2016 年','1906 年'], '天干、地支要 60 年才會同時回到一樣的組合，叫做「一甲子」。2026 − 60 ＝ <b>1966</b>。<br>2016 只有天干相同（丙申），2014 只有地支相同（甲午），1906 是再上一個。', {key:'gzJ0'});
+      const [y,t] = pick(J), n = gzName(y);
+      return mc(`${t}，是<b>${n}</b>年。請問<b>下一個</b>${n}年是哪一年？`, (y+60)+' 年', [(y+10)+' 年',(y+12)+' 年',(y+120)+' 年'], `天干、地支要 60 年才會同時回到一樣的組合，叫做「一甲子」。${y} ＋ 60 ＝ <b>${y+60}</b>。<br>${y+10} 只有天干相同（${gzName(y+10)}），${y+12} 只有地支相同（${gzName(y+12)}），${y+120} 是再下一個。`, {key:'gzJ'+y}); }};
+  const f = t => { const k = t || pick(Object.keys(T)), q = T[k](); q.gt = k; return q; };
+  f.types = Object.keys(T); return f;
+}
+const GZ_CALC = genGzCalc();
 function gzHTML(){
   const cell = (t, zy) => `<td><span class="mmb" title="點一下看答案">${t}${zy?`<small>${zy}</small>`:''}</span></td>`, na = '<td class="na">—</td>';
   const row = (name, tds) => `<tr><th class="rowh" title="點一下，整列遮住或顯示">${name}<small>點我整列翻</small></th>${tds.join('')}</tr>`;
@@ -3346,7 +3370,7 @@ R5.j7 = () => `<h3>動物成語</h3>${tableHTML(['成語','意思'], AN_ID.map(x
 
 Object.assign(U, {
  j16:{title:'第九課：心智圖', desc:'文體、人稱、課文架構（前言・經過・結局）', read:()=>l9MapHTML()+'<div class="tip">心智圖讀熟了，再按下方按鈕練習課文架構題。</div>', gens:[genL9Map()]},
- n1:{title:'天干地支・時辰・五更・生肖', desc:'默背對照表、時辰鐘、一甲子圖，附推算年份和八字題', read:()=>gzHTML()+'<div class="tip">背熟了，再按下方按鈕練習。</div>', gens:[genGz(), genGz(), genGzExam(), genGzYear()]},
+ n1:{title:'天干地支・時辰・五更・生肖', desc:'默背對照表、時辰鐘、一甲子圖，每回 3 題算年份', read:()=>gzHTML()+'<div class="tip">背熟了，再按下方按鈕練習。</div>', gens:[genGz(), genGz(), genGzExam(), genGzYear(), GZ_CALC], quota:{gen:GZ_CALC, rate:0.3}},
  j21:{title:'第九課：析字修辭', desc:'從「辛未狀元」學析字：離合、增損、諧音析字，附 96 基測題', read:()=>xiziHTML()+'<div class="tip">讀熟了，再按下方按鈕練習。</div>', gens:[genXizi()]},
  j17:{title:'第九課：習作・閱讀測驗', desc:'見招拆招、小說人物透視鏡、故事山，再做閱讀測驗', read:()=>l9WorkHTML()+'<div class="tip">習作讀熟了，再按下方按鈕做閱讀測驗（考試會附課文）。</div>', gens:[genPast(['3-16','3-48','3-49','3-50']), genL9Work()]},
  j19:{title:'自學三：心智圖・閱讀測驗', desc:'文體、人稱、課文架構，再做閱讀測驗', read:()=>s3MapHTML()+'<div class="tip">心智圖讀熟了，再按下方按鈕練習（考試會附課文）。</div>', gens:[genPast(['2-49','2-50']), genS3()]},
@@ -5159,6 +5183,10 @@ function buildRound(cfg, n){
   const qs=[]; const seen=new Set(); let guard=0;
   const byUnit = {}; cfg.gens.forEach(x=>{ (byUnit[x.u]=byUnit[x.u]||[]).push(x.g); });
   const units = Object.keys(byUnit); let order = shuffle(units);
+  // 單獨練一個單元時，quota 指定的題型固定佔一定比例（天干地支：每回 10 題有 3 題算年，題型不重複）
+  const quo = units.length===1 && U[units[0]] && U[units[0]].quota;
+  if(quo){ byUnit[units[0]] = byUnit[units[0]].filter(g=>g!==quo.gen); const m = Math.round(n*quo.rate); let types = [];
+    while(qs.length<m && guard++<200){ if(!types.length) types = shuffle(quo.gen.types); const q = quo.gen(types.pop()), k = q.key; if(seen.has(k)) continue; seen.add(k); q.unit = units[0]; qs.push(q); } }
   while(qs.length<n && guard<800){ guard++;
     if(qs.length % units.length===0) order = shuffle(units);
     const uu = order[qs.length % units.length];

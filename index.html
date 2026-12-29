@@ -388,6 +388,7 @@ table.lb tr.me td{background:#fff5cf}
 .mile{margin:8px auto;font-weight:700;color:var(--red)}
 footer{color:var(--muted);font-size:13px;margin-top:30px;text-align:center}
 @media (max-width:520px){h1{font-size:22px}.qtext{font-size:18px}.qtext .big{font-size:26px}}
+.vctx{font-family:var(--serif);font-size:20px;line-height:1.9;font-weight:400;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:6px 0 10px} .vhint{color:var(--muted);font-weight:400;font-size:17px} mark.vk{background:#8fd9f8;color:#2b2622;border-radius:3px;padding:0 2px}
 </style>
 </head>
 <body>
@@ -405,7 +406,7 @@ const pick = a => a[rnd(a.length)];
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
 const uniq = a => [...new Set(a)];
 const LT = ['A','B','C','D','E','F'];
-const APP_VERSION = '12/28-A（古文解題二十二篇、古文競賽）';
+const APP_VERSION = '12/29-C（一個帳號一台裝置、競賽詳解延後公布）';
 // 意思相同或相近、不能同時出現在選項中的詞語
 const SYN_GROUPS = [['鳳凰于飛','鸞鳳和鳴','龍鳳呈祥'],['推心置腹','開誠布公'],['目光如炬','高瞻遠矚']];
 const synOf = a => (SYN_GROUPS.find(g=>g.includes(a))||[]).filter(x=>x!==a);
@@ -2684,13 +2685,32 @@ document.addEventListener('click', e=>{
   const res = document.getElementById('vcres'); if(res) res.textContent = `答對 ${ok} / ${ss.length}` + (ok===ss.length ? '　全對！' : '　紅框的再想想');
 });
 document.addEventListener('change', e=>{ if(e.target.classList && e.target.classList.contains('vsel')) e.target.classList.remove('vok','vbad'); });
+// 略讀課文的詞彙題：附上完整的前後文和詞義，靠理解作答，不必背第幾段
+const l7Text = ix => `<div class="vctx">${ix.map(i=>`<p style="margin:4px 0"><b class="sub">第 ${i+1} 段</b>　${L7_P[i]}</p>`).join('')}</div>`;   // 問某一段時，把那一段附上
+function vocCtx(t, j, w){
+  const E = []; [...t.matchAll(/[。！？][」』]*/g)].forEach(m=>E.push(m.index+m[0].length)); if(E[E.length-1]!==t.length) E.push(t.length);
+  let k = E.findIndex(e=>e>j), a = k, st = k ? E[k-1] : 0, en = E[k];
+  while(en-st < 50){ if(a>0 && (E[k]===t.length || j-st < en-j)){ a--; st = a ? E[a-1] : 0; } else if(k<E.length-1){ k++; en = E[k]; } else if(a>0){ a--; st = a ? E[a-1] : 0; } else break; }
+  let pre = '', post = '';
+  if(en-st > 170){ const c = [...t.matchAll(/[，；：。！？]/g)].map(m=>m.index+1);
+    if(j-st > 80){ st = Math.max(st, ...c.filter(x=>x<=j-45)); pre = '……'; } if(en-j > 90){ en = Math.min(en, ...c.filter(x=>x>=j+w.length+45)); post = '……'; } }
+  if(w.length<2) return {blank:pre+t.slice(st,j)+'（　　）'+t.slice(j+1,en)+post, mark:pre+t.slice(st,j)+`<mark class="vk">${w}</mark>`+t.slice(j+1,en)+post};
+  return {blank:pre+t.slice(st,en).split(w).join('（　　）')+post, mark:pre+t.slice(st,j)+`<mark class="vk">${w}</mark>`+t.slice(j+w.length,en)+post};
+}
+function vocBlankQ(name, t, j, w, mean, ds, key){
+  const c = vocCtx(t, j, w); let h = (mean||'').replace(/（[^）]*）/g,'').split('。')[0];
+  if([w, ...ds].some(x=>h.includes(x))) h = '';           // 解釋裡出現選項的字，就不當提示
+  return mc(`<span class="sub">${name.includes(w) ? '第七課課文' : name}</span><br><div class="vctx">${c.blank}</div>（　　）中應填入哪個詞？${h ? `<br><span class="vhint">提示：這個詞的意思是「${h}」。</span>` : ''}`, w, ds, `原文：${c.mark}` + (mean ? `<br>${w}：${mean}。` : ''), {key});
+}
+function vocMeanQ(name, t, j, w, right, ds, mean, key){
+  return mc(`<span class="sub">${name}</span><br>${j>=0 ? `<div class="vctx">${vocCtx(t, j, w).mark}</div>` : ''}「<b>${w}</b>」在這裡的意思是？`, right, ds, `${w}：${mean}。`, {key});
+}
 function genL7Vocab(){
   return () => {
     const v = pick(L7_V); const others = L7_V.filter(x=>x!==v);
-    if(Math.random()<0.5) return mc(`<span class="big">${v[0]}</span><br>在〈我們的饕餮時代〉中的意思是？`, v[2].split('。')[0], shuffle(others).slice(0,3).map(x=>x[2].split('。')[0]), `${v[0]}：${v[2]}。`, {key:'l7v'+v[0]});
-    const sents = L7_P[v[1]-1].split(/(?<=[，。；？！])/); const s = sents.find(x=>x.includes(v[0])) || '';
+    if(Math.random()<0.5) return vocMeanQ('〈我們的饕餮時代〉', L7_P[v[1]-1], L7_P[v[1]-1].indexOf(v[0]), v[0], v[2].split('。')[0], shuffle(others).slice(0,3).map(x=>x[2].split('。')[0]), v[2], 'l7v'+v[0]);
     const ds = v[0]==='必需品' ? ['必須品','必要品','必備品'] : shuffle(others.filter(x=>Math.abs(x[0].length-v[0].length)<=1)).slice(0,3).map(x=>x[0]);
-    return mc(`依課文第 ${v[1]} 段，（　）中應填入哪個詞？<br><span class="big">${s.replace(v[0],'（　　）')}</span>`, v[0], ds, `原文：${s}<br>${v[0]}：${v[2]}。`, {key:'l7c'+v[0]});
+    return vocBlankQ('〈我們的饕餮時代〉', L7_P[v[1]-1], L7_P[v[1]-1].indexOf(v[0]), v[0], v[2], ds, 'l7c'+v[0]);
   };
 }
 // ===== 第九課　射鵰英雄傳─智鬥書生（略讀）=====
@@ -2857,14 +2877,9 @@ function skimReadHTML(G){
 function genSkimVocab(G){
   return () => {
     const b = pick(G.B), w = b[0], mean = x => x[3].split('。')[0];
-    if(Math.random()<0.4 && !G.DS[w]) return mc(`<span class="big">${w}</span><br>在${G.short}中的意思是？`, mean(b), shuffle(G.B.filter(x=>x[0]!==w && !G.DS[x[0]])).slice(0,3).map(mean), `${w}：${b[3]}。`, {key:G.key+'v'+w});
+    if(Math.random()<0.4 && !G.DS[w]) return vocMeanQ(G.short, G.P[b[1]-1], skimPos(G,b), w, mean(b), shuffle(G.B.filter(x=>x[0]!==w && !G.DS[x[0]])).slice(0,3).map(mean), b[3], G.key+'v'+w);
     const t = G.P[b[1]-1], j = skimPos(G,b);
-    const cuts = re => [...t.matchAll(re)].map(m=>m.index+1);
-    const big = cuts(/[。！？]/g), small = cuts(/[，；：。！？]/g);
-    let st = Math.max(0, ...big.filter(x=>x<=j)); if(j-st > 34) st = Math.max(st, ...small.filter(x=>x<=j-8));
-    while('」』'.includes(t[st]) && st<j) st++;
-    let en = Math.min(t.length, ...big.filter(x=>x>j+w.length)); if(en-j > 34) en = Math.min(en, ...small.filter(x=>x>=j+w.length+8));
-    return mc(`依課文第 ${b[1]} 段，（　）中應填入哪個詞？<br><span class="big">${t.slice(st,j)}（　　）${t.slice(j+w.length,en)}</span>`, w, skimDs(G,w,3), `原文：${t.slice(st,en)}<br>${w}：${b[3]}。`, {key:G.key+'c'+w+b[1]});
+    return vocBlankQ(G.short, t, j, w, b[3], skimDs(G,w,3), G.key+'c'+w+b[1]);
   };
 }
 function s3MapHTML(){
@@ -3180,16 +3195,11 @@ function l9ReadHTML(){
 function genL9Vocab(){
   return () => {
     const v = pick(L9_V); const others = L9_V.filter(x=>x!==v), mean = x=>x[2].split('。')[0];
-    if(Math.random()<0.5) return mc(`<span class="big">${v[0]}</span><br>在〈射鵰英雄傳─智鬥書生〉中的意思是？`, mean(v), shuffle(others).slice(0,3).map(mean), `${v[0]}：${v[2]}。`, {key:'l9v'+v[0]});
+    if(Math.random()<0.5) return vocMeanQ('〈射鵰英雄傳─智鬥書生〉', L9_P[v[1]-1], L9_P[v[1]-1].indexOf(v[0]), v[0], mean(v), shuffle(others).slice(0,3).map(mean), v[2], 'l9v'+v[0]);
     const b = pick(L9_B), w = b[0], t = L9_P[b[1]-1], j = l9Pos(b);
-    const cuts = re => [...t.matchAll(re)].map(m=>m.index+1);
-    const big = cuts(/[。！？]/g), small = cuts(/[，；：。！？]/g);
-    let st = Math.max(0, ...big.filter(x=>x<=j)); if(j-st > 34) st = Math.max(st, ...small.filter(x=>x<=j-8));
-    while('」』'.includes(t[st]) && st<j) st++;
-    let en = Math.min(t.length, ...big.filter(x=>x>j+w.length)); if(en-j > 34) en = Math.min(en, ...small.filter(x=>x>=j+w.length+8));
-    const sen = t.slice(st,en), mw = l9Mean(w);
+    const mw = l9Mean(w);
     const ds = L9_DS[w] ? L9_DS[w] : shuffle(uniq(L9_B.map(x=>x[0])).filter(x=>x!==w && x.length>1 && Math.abs(x.length-w.length)<=1)).slice(0,3);
-    return mc(`依課文第 ${b[1]} 段，（　）中應填入哪個詞？<br><span class="big">${t.slice(st,j)}（　　）${t.slice(j+w.length,en)}</span>`, w, ds, `原文：${sen}` + (mw ? `<br>${w}：${mw}。` : ''), {key:'l9c'+w+b[1]});
+    return vocBlankQ('〈射鵰英雄傳─智鬥書生〉', t, j, w, mw, ds, 'l9c'+w+b[1]);
   };
 }
 function l7MapHTML(){
@@ -3214,10 +3224,10 @@ function genL7Read(){
     ()=>M('「以脂肪窒息焦慮，用糖漿淹死憂傷；酗可樂、酗咖啡直到醺醺然，在口腔的滿足快感裡暫忘現實，讓強烈的甜蜜或者辛辣麻痺所有感覺。」這段話說明了什麼現象？',['不同的零食可能會導致不同的疾病','零食潛藏大量添加物而傷人於無形','透過美食盛饌能讓生活更多姿多彩','人們藉零食滿足口腹之欲紓解壓力'],[3],'這段說明零食成為人們「療傷止痛的避難所」：藉口腔的滿足快感暫忘現實、紓解壓力。'),
     ()=>M('有關〈我們的饕餮時代〉的作法，下列敘述哪些正確？（多選題）',['篇名以饕餮為喻，凸顯人們對零食的無法抗拒','全文藉物說理，透過主題強調飲食應更多元化','提出多項數據，闡述零食已嚴重影響人們健康','文末連續提出三個問題，以及具體的解決方案'],[0,2],'(B)本文沒有強調飲食應更多元化；(D)文末連續提出問題是為了啟發讀者省思，並沒有提出具體的解決方案。'),
     ()=>M('根據〈我們的饕餮時代〉，人們嗜吃零食的理由有哪些？（多選題）',['解饞療饑','補充營養','紓壓解悶','趕上潮流'],[0,2,3],'第四段：「為了解饞、療饑、減壓、無聊、上癮」；第三段：吃零食是「趕上潮流」。(B)文中說零食多是高糖、高鹽、高脂的垃圾食品，有害無益，不能補充營養。'),
-    ()=>mc('〈我們的饕餮時代〉第一、二段的作用是？','以自身無法抗拒零食的經驗為例，引出本課議題',['以專家學者的研究，提出對抗垃圾食物的對策','透過今昔對比，說明零食與主食的界線已模糊','對食物的品類、成分提出質疑，啟發讀者省思'],'發現問題（第一、二段）：以自身經驗引出議題。',{key:'l7m1'}),
-    ()=>mc('〈我們的饕餮時代〉第八、九段的重點是？','專家學者提出對抗垃圾食物的對策，但也遭人批評且窒礙難行',['專家學者提出的對策已徹底解決零食問題','以自身經驗引出議題','透過數據說明零食的危害'],'解決問題（第八、九段）：布朗奈提出「垃圾食物稅」等對策，但第九段也有人批評不顧個人選擇自由、執行困難，可見並沒有真正的解決之道。',{key:'l7m2'}),
+    ()=>mc(l7Text([0,1])+'〈我們的饕餮時代〉第一、二段的作用是？','以自身無法抗拒零食的經驗為例，引出本課議題',['以專家學者的研究，提出對抗垃圾食物的對策','透過今昔對比，說明零食與主食的界線已模糊','對食物的品類、成分提出質疑，啟發讀者省思'],'發現問題（第一、二段）：以自身經驗引出議題。',{key:'l7m1'}),
+    ()=>mc(l7Text([7,8])+'〈我們的饕餮時代〉第八、九段的重點是？','專家學者提出對抗垃圾食物的對策，但也遭人批評且窒礙難行',['專家學者提出的對策已徹底解決零食問題','以自身經驗引出議題','透過數據說明零食的危害'],'解決問題（第八、九段）：布朗奈提出「垃圾食物稅」等對策，但第九段也有人批評不顧個人選擇自由、執行困難，可見並沒有真正的解決之道。',{key:'l7m2'}),
     ...L7_EXTRA.map((x,i)=>()=>({q:x.q, opts:x.opts, ans:x.a, exp:x.exp, keepOrder:!!x.fixed, fixedOpts:!!x.fixed, key:'l7x'+i})),
-    ()=>mc('〈我們的饕餮時代〉第十段的寫法是？','對食物的品類、成分及食用方式提出質疑，啟發讀者省思',['提出具體的解決方案','以數據說明零食的危害','透過今昔對比說明零食的普及'],'反思問題（第十段）：連續提問，啟發讀者省思。',{key:'l7m3'}),
+    ()=>mc(l7Text([9])+'〈我們的饕餮時代〉第十段的寫法是？','對食物的品類、成分及食用方式提出質疑，啟發讀者省思',['提出具體的解決方案','以數據說明零食的危害','透過今昔對比說明零食的普及'],'反思問題（第十段）：連續提問，啟發讀者省思。',{key:'l7m3'}),
     ()=>mc('〈我們的饕餮時代〉以第幾人稱寫作？','第一人稱',['第二人稱','第三人稱','第一、三人稱交替'],'文中以「我」敘述自己吃爆米花的經驗，是第一人稱。',{key:'l7m4'}),
     ()=>mc('第四、五段「以前吃零嘴是小孩的專利……現在卻情勢逆轉」用了什麼寫法？','今昔對比',['正反映襯','層遞','設問'],'透過今昔對比，說明零食與主食間的界線已模糊。',{key:'l7m5'}),
     ()=>mc('第七段「美國每人平均一年要吃十公斤零食……至少有十億人超重」主要用什麼方式說明？','引用數據說明吃零食的危害',['引用名言證明零食的好處','舉自身經驗說明零食好吃','以譬喻說明零食的種類'],'闡述問題：透過數據說明吃零食帶來的危害。',{key:'l7m6'})];
@@ -3491,6 +3501,27 @@ let progress = {};
 let readDone = {};
 // 從試算表取回這位學生過去的過關紀錄（換電腦、電腦還原後也看得到）
 let SYNC = {state:'', n:0};
+// ---------- 同一帳號只能在一台裝置登入：後登入的留下，先登入的自動登出 ----------
+let SESS = {off:false, t:0, busy:false};
+let DEV_ID = store.get('lt_dev', null); if(!DEV_ID){ DEV_ID = Date.now().toString(36) + Math.random().toString(36).slice(2,10); store.set('lt_dev', DEV_ID); }
+function devName(){ const u = navigator.userAgent;
+  return /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints>1) ? 'iPad' : /iPhone/.test(u) ? 'iPhone' : /Android/.test(u) ? (/Mobile/.test(u)?'Android 手機':'Android 平板') : /CrOS/.test(u) ? 'Chromebook' : /Windows/.test(u) ? 'Windows 電腦' : /Macintosh/.test(u) ? 'Mac 電腦' : '其他裝置'; }
+const devArg = () => `&dev=${encodeURIComponent(DEV_ID)}&ua=${encodeURIComponent(devName())}`;
+function setTk(tk){ if(!tk || !student) return; student.tk = tk; store.set('lt_student', student);
+  const q = store.get('lt_queue', []); q.forEach(x=>{ if(String(x.cls)===String(student.cls) && String(x.seat)===String(student.seat)) x.tk = tk; }); store.set('lt_queue', q); }   // 還沒送出的紀錄改用新的登入
+function sessCheck(force){
+  if(!CONFIG.GAS_URL || !student || !student.pw || SESS.off || SESS.busy || (!force && Date.now()-SESS.t < 8000)) return;
+  SESS.t = Date.now(); SESS.busy = true; const me = student, who = `&cls=${encodeURIComponent(me.cls)}&seat=${encodeURIComponent(me.seat)}`;
+  const claim = () => fetch(CONFIG.GAS_URL + `?action=login${who}&pw=${encodeURIComponent(me.pw)}${devArg()}`).then(x=>x.json()).then(d=>{
+    if(student!==me) return; if(d.ok && !d.tk){ SESS.off = true; return; } if(d.ok) setTk(d.tk); });
+  (me.tk ? fetch(CONFIG.GAS_URL + `?action=sess${who}&tk=${encodeURIComponent(me.tk)}`).then(x=>x.json()).then(d=>{
+      if(student!==me) return; if(d.alive===false) return kicked(); if(d.gone) return claim(); }) : claim())
+    .catch(()=>{}).then(()=>{ SESS.busy = false; });
+}
+function kicked(){ student = null; store.set('lt_student', null); store.set('lt_kick', Date.now()); location.reload(); }
+setInterval(()=>{ if(document.visibilityState==='visible') sessCheck(); }, 30000 + Math.floor(Math.random()*8000));
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') sessCheck(); });
+setTimeout(()=>sessCheck(), 1500);
 function syncMine(){
   if(!CONFIG.GAS_URL || !student) return;
   const me = sid(); SYNC = {state:'loading', n:0};
@@ -4831,7 +4862,7 @@ function setPwForm(cls, seat, name){
       .then(r=>r.json()).then(d=>{
         btn.disabled = false;
         if(!d.ok) return showErr(d.error || '設定失敗，請再試一次。');
-        student = {cls, seat, name:d.name||name, pw:a}; store.set('lt_student', student); loadStudent(); home(); syncMine();
+        student = {cls, seat, name:d.name||name, pw:a}; store.set('lt_student', student); sessCheck(true); loadStudent(); home(); syncMine();
       }).catch(()=>{ btn.disabled = false; showErr('連線失敗，請再按一次。'); });
   };
 }
@@ -4845,6 +4876,7 @@ function login(note){
     return;
   }
   const open = LOGIN_MODE!=='roster';
+  if(!note && Date.now()-store.get('lt_kick', 0) < 600000){ note = '⚠ 你的帳號<b>已在另一台裝置登入</b>，這台已自動登出。<br>如果不是你本人登入的，請告訴老師，並請老師重設密碼。'; store.set('lt_kick', 0); }
   const clsInput = CONFIG.CLASSES.length
     ? `<select id="cls">${CONFIG.CLASSES.map(c=>`<option>${c}</option>`).join('')}</select>`
     : `<input id="cls" placeholder="例：801">`;
@@ -4873,7 +4905,7 @@ function login(note){
     const lock = store.get('lt_lock', {n:0, until:0});
     if(Date.now() < lock.until) return showErr(`密碼錯太多次了，請 ${Math.ceil((lock.until-Date.now())/1000)} 秒後再試，或請老師幫忙。`);
     const btn = document.getElementById('lgo'); btn.disabled = true; btn.textContent = '確認中…';
-    fetch(CONFIG.GAS_URL + `?action=login&cls=${encodeURIComponent(cls)}&seat=${encodeURIComponent(seat)}&pw=${encodeURIComponent(pw)}`)
+    fetch(CONFIG.GAS_URL + `?action=login&cls=${encodeURIComponent(cls)}&seat=${encodeURIComponent(seat)}&pw=${encodeURIComponent(pw)}${devArg()}`)
       .then(r=>r.json()).then(d=>{
         btn.disabled = false; btn.textContent = '開始闖關';
         if(d.open){ LOGIN_MODE = 'open'; return login(); }
@@ -4881,7 +4913,7 @@ function login(note){
         if(!d.ok){ lock.n++; if(lock.n>=5){ lock.until = Date.now()+60000; lock.n = 0; } store.set('lt_lock', lock);
           return showErr('班級、座號或密碼不對，請再確認一次。'); }
         store.set('lt_lock', {n:0, until:0});
-        student = {cls, seat, name:d.name, pw}; store.set('lt_student', student); loadStudent(); home(); syncMine();
+        student = {cls, seat, name:d.name, pw}; store.set('lt_student', student); if(d.tk) setTk(d.tk); else SESS.off = true; loadStudent(); home(); syncMine();
       }).catch(()=>{ btn.disabled = false; btn.textContent = '開始闖關'; showErr('連線失敗，請再按一次。'); });
   };
   document.getElementById('tch').onclick = teacher;
@@ -5088,6 +5120,7 @@ function stageLimit(id){ if(U[id] && U[id].limit) return U[id].limit; if(typeof 
 function sendRecord(rec){
   if(!CONFIG.GAS_URL) return;
   if(student && student.pw) rec.pw = student.pw;
+  if(student && student.tk) rec.tk = student.tk;
   const queue = store.get('lt_queue', []); queue.push(rec); store.set('lt_queue', queue);
   flushQueue();
 }
@@ -5306,6 +5339,7 @@ function runQuiz(cfg){
   document.getElementById('tbgo').onclick = ()=>runQuizNow(cfg);
 }
 function runQuizNow(cfg){
+  sessCheck();
   if(!cfg.contest) cfg.fixed = cfg.fixed.map(ctShuffleOpts);   // 每次練習，選項順序都重新打亂（詳解中的代號會跟著換）
   const qs = cfg.fixed; let i=0, score=0; const wrong=[]; const t0=Date.now();
   const limitMin = limitFor(cfg); const limitSec = Math.round(limitMin*60 - (cfg.contest ? cfg.contest.late||0 : 0));
@@ -5451,7 +5485,7 @@ function runQuizNow(cfg){
     }
     sendRecord({cls:student.cls, seat:student.seat, name:student.name, stage:cfg.id, stageName:cfg.title, mode: (cfg.redo?'錯題再練':(cfg.contest?'競賽':'正式')) + (flags.length ? '⚠'+flags.join('、') : ''),
       total:qs.length, correct:score, allCorrect, secs, avg, passed, minAvg:limitMin, limitMin, leaves, awaySecs, hk:wbTake()});
-    if(cfg.contest){ ctReport(cfg, answeredN, score, secs, leaves, true); return ctResult(cfg, score, qs.length, secs); }
+    if(cfg.contest){ cfg._leaves = leaves; ctReport(cfg, answeredN, score, secs, leaves, true); return ctResult(cfg, score, qs.length, secs); }
     const nxt = cfg.stage ? nextStage(cfg.stage) : null;
     const nWrong = qs.length - score;
     const near = !passed && official && timeOK && leaveOK && nWrong>0 && nWrong<=2;
@@ -5529,6 +5563,7 @@ function teacher(){
   <button class="btn ghost small" id="bankchk">檢查題庫</button>
   <button class="btn small" id="ctboard" style="background:#2f6b4f">🏔 課堂競賽（投影看板）</button>
   <button class="btn ghost small" id="rosterbtn">👥 學生名單與密碼</button>
+  <button class="btn ghost small" id="dupbtn">🔐 重複登入紀錄</button>
   <div id="tmsg" class="sub" style="margin-top:6px">${CONFIG.GAS_URL?'':'⚠ 尚未在程式最上方設定 GAS_URL，無法讀取成績。'}</div></div>
   <div id="tout"></div>`;
   document.getElementById('bk').onclick = ()=> student ? home() : login();
@@ -5536,10 +5571,27 @@ function teacher(){
   document.getElementById('tmod').onchange = e=>{ tMod=+e.target.value; if(lastRows) renderTeacher(lastRows); };
   document.getElementById('ctboard').onclick = ()=>contestTeacher(document.getElementById('pin').value);
   document.getElementById('rosterbtn').onclick = ()=>rosterPage(document.getElementById('pin').value);
+  document.getElementById('dupbtn').onclick = ()=>dupPage(document.getElementById('pin').value);
   document.getElementById('bankchk').onclick = ()=>{
     document.getElementById('tout').innerHTML = '<div class="card">讀取題庫中…</div>';
     loadBank().then(showBank);
   };
+}
+// ---------- 老師端：重複登入紀錄 ----------
+function dupPage(pin){
+  const out = document.getElementById('tout');
+  if(!pin){ out.innerHTML = '<div class="card warn">請先輸入老師密碼。</div>'; return; }
+  out.innerHTML = '<div class="card">讀取中…</div>';
+  const esc = x=>String(x).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  fetch(CONFIG.GAS_URL + '?action=dups&pin=' + encodeURIComponent(pin)).then(r=>r.json()).then(d=>{
+    if(d.error){ out.innerHTML = `<div class="card warn">${esc(d.error)}</div>`; return; }
+    const R = d.rows || [], up = !R.length || R[0].length===7;
+    if(!up || !d.rows){ out.innerHTML = '<div class="card warn">試算表的程式還沒有更新，請先更新 Code.gs 並部署新版本。</div>'; return; }
+    const cnt = {}; R.forEach(r=>{ const k = `${r[1]} 班 ${r[2]} 號 ${r[3]}`; cnt[k] = (cnt[k]||0)+1; });
+    out.innerHTML = `<div class="card"><h3 style="margin-top:0">🔐 重複登入紀錄</h3>
+      <div class="tip">原本的裝置還在使用時，同一個帳號又在另一台裝置登入，就會記一筆。<b>一兩次可能只是換平板或重開視窗</b>；次數很多，或寫著「競賽中」，再請學生說明。</div>
+      ${R.length ? `<p><b>次數：</b>${Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`${esc(k)}（${n} 次）`).join('、')}</p>` + tableHTML(['時間','班級','座號','姓名','原本的裝置','新登入的裝置','當時狀況'], R.map(r=>r.map(esc))) : '<p>目前沒有重複登入的紀錄。</p>'}</div>`;
+  }).catch(()=>{ out.innerHTML = '<div class="card warn">讀取失敗，請再試一次。</div>'; });
 }
 // ---------- 老師端：學生名單與個人密碼 ----------
 function rosterPage(pin){
@@ -5720,7 +5772,7 @@ function ctGet(extra=''){
 }
 function ctPost(obj){
   if(!CONFIG.GAS_URL) return;
-  fetch(CONFIG.GAS_URL, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(Object.assign({type:'contest', pw:(student&&student.pw)||''}, obj))}).catch(()=>{});
+  fetch(CONFIG.GAS_URL, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(Object.assign({type:'contest', pw:(student&&student.pw)||'', tk:(student&&student.tk)||''}, obj))}).catch(()=>{});
 }
 function ctStop(){ if(CT.poll){ clearInterval(CT.poll); CT.poll=null; } }
 function ctNow(){ return Date.now() + CT.offset; }
@@ -5735,6 +5787,7 @@ function ctSeeded(seedStr, fn){
   try { return fn(); } finally { Math.random = orig; }
 }
 const CT_QCACHE = {};
+const CT_NOPARA = /第幾段|哪幾段|段屬於/;   // 競賽時看不到課文：問「在第幾段」的題目不出
 function ctQuestions(c){
   const sp = ctParse(c.scope);
   if(sp){
@@ -5743,7 +5796,7 @@ function ctQuestions(c){
     if(!CT_QCACHE[ck]){
       const units = sp.kind==='U' ? [sp.id] : (findStage(s=>s.id===sp.id)||{units:[]}).units;
       const gens = units.filter(u=>U[u]).flatMap(u=>U[u].gens.map(g=>({g,u})));
-      CT_QCACHE[ck] = gens.length ? ctSeeded(ck, ()=>buildRound({gens}, sp.n)) : [];
+      CT_QCACHE[ck] = gens.length ? ctSeeded(ck, ()=>buildRound({gens}, sp.n+10).filter(q=>!CT_NOPARA.test(q.q)).slice(0, sp.n)) : [];
     }
     return CT_QCACHE[ck];
   }
@@ -5839,7 +5892,13 @@ function ctShuffleOpts(q){
   const exp = String(q.exp||'').replace(/([\(（])([A-E])([\)）])/g, (m,a,x,b)=> a + (map[x]||x) + b);
   return Object.assign({}, q, {opts:order.map(i=>q.opts[i]), ans:q.ans.map(a=>order.indexOf(a)).sort((a,b)=>a-b), exp});
 }
+// 全班同時送會塞車：作答中最多每 5 秒送一次最新進度；交卷一定送，伺服器沒收到就補送（見 ctResult）
+let CT_SEND = {t:0, id:null};
 function ctReport(cfg, answered, correct, secs, leaves, done){
+  clearTimeout(CT_SEND.id);
+  const wait = done ? 0 : Math.max(0, 5000 - (Date.now() - CT_SEND.t));
+  if(wait){ CT_SEND.id = setTimeout(()=>ctReport(cfg, answered, correct, secs, leaves, false), wait + 20); return; }
+  CT_SEND.t = Date.now();
   ctPost({code:cfg.contest.code, group:cfg.contest.group, cls:student.cls, seat:student.seat, name:student.name, answered, correct, secs, leaves, done});
 }
 function ctResult(cfg, score, total, secs){
@@ -5850,19 +5909,26 @@ function ctResult(cfg, score, total, secs){
     <div class="card" id="grpboard"></div>
     <div class="card" id="rev"></div>`;
   const wrong = cfg.fixed.filter((q,i)=>cfg._wrongIdx && cfg._wrongIdx.includes(i));
-  document.getElementById('rev').innerHTML = wrong.length ? `<h3 style="margin-top:0">錯題詳解</h3><ol class="wronglist">${wrong.map(q=>`<li>${stripBig(q.q)}<br><b class="k">答案：${q.ansText || q.ans.map(a=>q.opts[a]).join('／')}</b><br><span class="sub">${q.exp||''}</span></li>`).join('')}</ol>` : '<b class="ok-t">全部答對，太厲害了！</b>';
+  const revHTML = wrong.length ? `<h3 style="margin-top:0">錯題詳解</h3><ol class="wronglist">${wrong.map(q=>`<li>${stripBig(q.q)}<br><b class="k">答案：${q.ansText || q.ans.map(a=>q.opts[a]).join('／')}</b><br><span class="sub">${q.exp||''}</span></li>`).join('')}</ol>` : '<b class="ok-t">全部答對，太厲害了！</b>';
+  // 詳解要等所有人都交卷，或比賽結束、時間到才公布，免得先做完的人把答案給別人看
+  let opened = false; document.getElementById('rev').innerHTML = '<b>🔒 詳解</b><br><span class="sub">等所有同學都做完，或老師結束比賽，就會自動公布。</span>';
+  const openRev = ()=>{ if(opened) return; opened = true; const rv = document.getElementById('rev'); if(rv) rv.innerHTML = revHTML; const b = document.getElementById('ctredo'); if(b) b.style.display = ''; };
   const show = ()=> ctGet('contest').then(d=>{
-    const c = d.contest; if(!c || c.code!==cfg.contest.code){ ctStop(); return; }
-    const ps = ctPlayers(c, g); const myKey = `${student.cls}-${student.seat}`; const r = ps.findIndex(p=>p.key===myKey)+1;
+    const c = d.contest; if(!c || c.code!==cfg.contest.code){ openRev(); ctStop(); return; }
+    const myKey = `${student.cls}-${student.seat}`, me = (c.players||{})[myKey], got = !!(me && me.done);   // got＝伺服器已收到我的交卷
+    if(c.status!=='ended' && !(c.kicked||{})[myKey] && !(me && me.done) && Date.now()-CT_SEND.t > 7000) ctReport(cfg, total, score, secs, cfg._leaves||0, true);
+    if(me && !me.done) Object.assign(me, {answered:total, correct:score, secs, done:true});   // 自己的成績以這台裝置為準
+    const ps = ctPlayers(c, g); const r = ps.findIndex(p=>p.key===myKey)+1;
     const over = c.status==='ended' || groupFinished(c,g);
     const mr = document.getElementById('myrank'); if(!mr){ ctStop(); return; }
     mr.innerHTML = over ? (r===1 ? '<div class="trophy">🏆</div><b class="ok-t" style="font-size:22px">恭喜！你是 '+g+' 組第一名！</b>' : `你是 ${g} 組第 <b>${r}</b> 名`) : `目前暫居 ${g} 組第 <b>${r}</b> 名，等待同組同學完成…`;
     document.getElementById('grpboard').innerHTML = `<h3 style="margin-top:0">${g} 組排行榜</h3>` + ctBoardList(ps, ctQuestions(c).length, myKey);
-    if(over) ctStop();
+    if(c.status==='ended' || Object.values(c.players||{}).every(p=>p.done) || ctNow() > c.startAt + c.mins*60000) openRev();
+    if(opened && over && (got || c.status==='ended')) ctStop();
   }).catch(()=>{});
   ctStop(); show(); CT.poll = setInterval(show, 4000);
   const bk = document.createElement('button'); bk.className='btn ghost'; bk.textContent='回闖關地圖'; bk.onclick=()=>{ ctStop(); home(); };
-  if(wrong.length){ const rd = document.createElement('button'); rd.className='btn red'; rd.style.marginRight='8px'; rd.textContent=`🔁 把 ${wrong.length} 題錯題練到全對`;
+  if(wrong.length){ const rd = document.createElement('button'); rd.id='ctredo'; if(!opened) rd.style.display='none'; rd.className='btn red'; rd.style.marginRight='8px'; rd.textContent=`🔁 把 ${wrong.length} 題錯題練到全對`;
     rd.onclick = ()=>{ ctStop(); runQuiz({id:cfg.id, title:'競賽錯題再練', baseTitle:'競賽', stage:cfg.stage, fixed:shuffle(wrong).map(q=>reshuffle(q)), examFixed:true, redo:true, redoRound:1, fromContest:true}); };
     app.appendChild(rd); }
   app.appendChild(bk);

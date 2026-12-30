@@ -342,6 +342,10 @@ body.quizmode{-webkit-user-select:none;user-select:none;-webkit-touch-callout:no
 .gzc .t.g1{background:#b03a2e;border-color:#b03a2e;color:#fff}.gzc .t.z1{background:#2f5f8a;border-color:#2f5f8a;color:#fff}
 .gzc .y{font-size:clamp(8px,2.15vw,12px);color:var(--muted);line-height:1.2}
 .gzc.hi{box-shadow:0 0 0 3px #e0a21b}.gzc.ok{box-shadow:0 0 0 3px #2f8a4f}
+.gzc .t.sx{background:#e4f1e6;border-color:#8fbf9b;color:#235c3a}.gzc .t.sx i{display:block;font-style:normal;font-size:1.05em;line-height:1.25}.gzc .t.dim{opacity:.38}
+.gzl .t.sx{font-size:16px}
+.gz12{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px 3px;max-width:640px;margin:10px 0}.gz12 .gzc .t{font-size:clamp(14px,4vw,20px)}.gz12 .gzc.hi,.gz12 .gzc.ok{border-radius:8px}
+.gzq{border-top:1px dashed var(--line);padding:12px 0;line-height:1.8}.gzq .o{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}.gzq .o button{font:inherit;font-weight:700;font-size:18px;min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);cursor:pointer}.gzq .o .no{background:var(--red-soft);border-color:var(--red)}.gzq .o .yes{background:var(--green-soft);border-color:var(--green)}.gzq .h{background:var(--red-soft);border-radius:8px;padding:6px 12px}.gzq .e{background:var(--green-soft);border-radius:8px;padding:8px 12px}.gzq [hidden]{display:none}
 .gzl{display:flex;flex-wrap:wrap;gap:12px 4px;margin:10px 0}.gzl .gzc{width:43px}.gzl .y{font-size:13px;font-weight:700}
 .gzkey{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;font-size:15px}.gzkey i{display:inline-block;width:16px;height:16px;border-radius:4px;vertical-align:-3px;margin-right:5px}
 /* ===== 做題前：美惠工具箱 ===== */
@@ -455,7 +459,7 @@ const pick = a => a[rnd(a.length)];
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
 const uniq = a => [...new Set(a)];
 const LT = ['A','B','C','D','E','F'];
-const APP_VERSION = '12/30-D（第二本書：六書十三個單元、模擬考稱謂題）';
+const APP_VERSION = '12/30-F（推算生肖、登入選單加 909 班）';
 // 意思相同或相近、不能同時出現在選項中的詞語
 const SYN_GROUPS = [['鳳凰于飛','鸞鳳和鳴','龍鳳呈祥'],['推心置腹','開誠布公'],['目光如炬','高瞻遠矚']];
 const synOf = a => (SYN_GROUPS.find(g=>g.includes(a))||[]).filter(x=>x!==a);
@@ -3026,10 +3030,14 @@ function gz60HTML(){
   <div class="gzkey"><span><i style="background:#b03a2e"></i>甲：天干新的一圈（共 6 圈）</span><span><i style="background:#2f5f8a"></i>子：地支新的一圈（共 5 圈）</span><span><i style="background:#fff;box-shadow:0 0 0 3px #e0a21b"></i>2026 年丙午</span></div>`;
 }
 // 推算年份：把中間經過的每一年排成兩橫排；from＝已知的年，to＝要找的年
-function gzLine(from, to){
+const GZ_EMO = {鼠:'🐭',牛:'🐮',虎:'🐯',兔:'🐰',龍:'🐲',蛇:'🐍',馬:'🐴',羊:'🐑',猴:'🐵',雞:'🐔',狗:'🐶',豬:'🐷'};
+const gzSx = z => `<span class="t sx"><i>${GZ_EMO[z[5]]||''}</i>${z[5]}</span>`;
+// 地支和生肖對照：from、to 是地支的位置（0＝子）
+function gzMap(to, from){ return `<div class="gz12">${GZ_Z.map((z,i)=>`<div class="gzc${i===to?' ok':i===from?' hi':''}"><span class="t">${z[0]}</span>${gzSx(z)}</div>`).join('')}</div>`; }
+function gzLine(from, to, sx){   // sx＝加上生肖那一排（天干用不到，變淡）
   const a = Math.min(from,to), b = Math.max(from,to);
   return `<div class="gzl">${Array.from({length:b-a+1},(_,k)=>{ const y = a+k, [g,z] = gzOf(y);
-    return `<div class="gzc${y===from?' hi':y===to?' ok':''}"><span class="y">${y}</span><span class="t">${g[0]}<small>${g[1]}</small></span><span class="t">${z[0]}<small>${z[1]}</small></span></div>`; }).join('')}</div>`;
+    return `<div class="gzc${y===from?' hi':y===to?' ok':''}"><span class="y">${y}</span><span class="t${sx?' dim':''}">${g[0]}<small>${g[1]}</small></span><span class="t">${z[0]}<small>${z[1]}</small></span>${sx?gzSx(z):''}</div>`; }).join('')}</div>`;
 }
 function gzYearHTML(){
   return `<div class="mm"><div class="mmbar"><b>四、一甲子：為什麼是六十年？</b></div>
@@ -3039,13 +3047,31 @@ function gzYearHTML(){
       ・走到第 61 年，兩排才會<b>同時</b>回到「甲」和「子」：<b>10 × 6 圈＝60，12 × 5 圈＝60</b>。<br>
       ・所以六十年叫做「<b>一甲子</b>」。</div>
     ${gz60HTML()}
-    <div class="sub" style="text-align:center;margin-top:8px">由左往右讀，讀完一行再接下一行。同一直欄的地支相同，生肖也相同，每一行相差 12 年。</div></div>
+    <div class="sub" style="text-align:center;margin-top:8px">由左往右讀，讀完一行再接下一行。同一直欄的地支相同，所以生肖也相同，每一行相差 12 年。</div></div>
   <div class="mm"><div class="mmbar"><b>五、推算年份</b></div>
     <div class="mmcard" style="text-align:left;line-height:2"><b>往後推：</b>2026 年是丙午年，2027 年呢？天干、地支都往後走一格，是<b>丁未</b>年。${gzLine(2026,2027)}
       <b>往前推：</b>2012 年呢？相差 14 年，從丙午往回走。${gzLine(2026,2012)}
       天干 10 年一圈，14 − 10 ＝ 4，退 4 格：丙→乙→甲→癸→<b>壬</b>。<br>地支 12 年一圈，14 − 12 ＝ 2，退 2 格：午→巳→<b>辰</b>。<br>所以 2012 年是<b>壬辰</b>年。<br>
-      <b>小口訣：整圈不用走，只走剩下的。</b></div></div>`;
+      <b>小口訣：整圈不用走，只走剩下的。</b></div></div>
+  <div class="mm"><div class="mmbar"><b>六、推算生肖</b></div>
+    <div class="mmcard" style="text-align:left;line-height:2"><b>生肖只跟「地支」走，天干不用管。</b><br>地支有 12 個，生肖也有 12 個，一個對一個，順序不會變：${gzMap()}
+      <b>例題：</b>2026 年是丙午年，2023 年春節過後出生的人，生肖屬什麼？<br>
+      <b>第一步：只看地支。</b>丙<b>午</b>年，看「午」就好。<br>
+      <b>第二步：數格子。</b>2026 − 2023 ＝ 3，往回走 3 格：午→巳→辰→<b>卯</b>。<br>
+      <b>第三步：看地支下面是什麼生肖。</b>「卯」的下面是<b>兔</b>。${gzLine(2026,2023,1)}
+      上排是天干，算生肖用不到，所以顏色變淡；中間是地支，下排是生肖。<br>
+      <b>為什麼題目要說「春節過後」？</b>生肖從農曆新年開始換。2027 年的春節是 2 月 6 日，如果孩子在 2027 年 1 月出生，還沒過年，仍然屬馬。</div>
+    <div class="mmcard" style="text-align:left;margin-top:10px"><b>換你試試看</b>${gzTry()}</div></div>`;
 }
+function gzTry(){
+  const Q = [
+    ['2026 年是丙午年。隔年（2027 年）春節過後出生的孩子，生肖屬什麼？', ['蛇','馬','羊','猴'], '羊', '只看地支「午」，往後走 1 格是什麼？再看它對應的生肖。', '往後走 1 格：午→<b>未</b>。「未」對應的生肖是<b>羊</b>。2027 年是丁未年。'+gzLine(2026,2027,1)],
+    ['弟弟在 2026 年（丙午年）春節過後出生，屬馬。哥哥比他大 5 歲，也是春節過後出生。哥哥屬什麼？', ['牛','虎','狗','豬'], '牛', '哥哥比較早出生，要<b>往回走</b>。從「午」往回走 5 格。', '大 5 歲，就是早 5 年出生：2026 − 5 ＝ 2021。<br>往回走 5 格：午→巳→辰→卯→寅→<b>丑</b>。「丑」對應的生肖是<b>牛</b>。'+gzLine(2026,2021,1)],
+    ['2026 年是丙午年。2040 年春節過後出生的孩子，生肖屬什麼？', ['馬','羊','猴','狗'], '猴', '相差 14 年。12 年走完一圈，又回到「午」，還剩幾格？', '2040 − 2026 ＝ 14，地支 12 年一圈，14 − 12 ＝ 2，只要走 2 格。<br>午→未→<b>申</b>。「申」對應的生肖是<b>猴</b>。'+gzMap(8,6)]];
+  return Q.map(([q,o,a,h,e],i)=>`<div class="gzq"><b>${i+1}.</b> ${q}<div class="o">${o.map(x=>`<button type="button" data-ok="${x===a?1:''}">${x}</button>`).join('')}</div><div class="h" hidden>提示：${h}</div><div class="e" hidden><b>答對了！</b>${e}</div></div>`).join('');
+}
+document.addEventListener('click', ev=>{ const b = ev.target.closest && ev.target.closest('.gzq .o button'); if(!b) return; const w = b.closest('.gzq'), e = w.querySelector('.e'), h = w.querySelector('.h'); if(!e.hidden) return;
+  if(b.dataset.ok){ b.classList.add('yes'); h.hidden = true; e.hidden = false; } else { b.classList.add('no'); h.hidden = false; } });
 function genGzYear(){
   const pn = x=>`<u class="pn">${x}</u>`, V = [12,20,18,13,28,8];
   const bars = `<svg viewBox="0 0 420 250" style="width:100%;max-width:460px;display:block;margin:8px auto" role="img" aria-label="長條圖：8 點 12，10 點 20，12 點 18，14 點 13，16 點 28，18 點 8">
@@ -3054,7 +3080,7 @@ function genGzYear(){
     <text x="374" y="227" font-size="11" fill="#2b2622">時間</text><text x="40" y="22" font-size="12" fill="#2b2622">工作效率</text></svg>`;
   const Q = [
     [`古人以「子、丑、寅、卯、辰、巳、午、未、申、酉、戌、亥」十二地支計時。有一次${pn('佳佳')}自午時連續工作至丑時，他可能工作了幾小時？`,['7','8','10','14'],3,'午時是上午 11 點到下午 1 點，丑時是凌晨 1 點到 3 點。<br>最短：下午 1 點做到凌晨 1 點，12 小時。<br>最長：上午 11 點做到凌晨 3 點，16 小時。<br>所以可能是 12～16 小時，選項中只有 14 符合。'],
-    [`${pn('阿凱')}是己巳年出生的，他應該是屬於下列哪一個生肖？`,['龍','蛇','馬','羊'],1,'看生肖，只要看<b>地支</b>。己巳年的地支是「巳」，對應蛇。辰是龍，午是馬，未是羊。'],
+    [`${pn('阿凱')}是己巳年出生的，他應該是屬於下列哪一個生肖？`,['龍','蛇','馬','羊'],1,'看生肖，只要看<b>地支</b>。己巳年的地支是「巳」，對應蛇。辰是龍，午是馬，未是羊。'+gzMap(5)],
     [`${pn('志明')}買了一本健康書籍，裡面介紹每一個時辰的養生法，其中有一段文字描述：「晚餐宜清淡，宜少吃，可飲酒一小杯。晚飯後可在庭院散步，觀落霞，聽鳥鳴。」根據這段文字內容判斷，此時辰應為下列何者？`,['子時','午時','卯時','酉時'],3,'線索是「晚餐」和「觀落霞」，所以是傍晚。酉時是下午 5 點到 7 點。子時是晚上 11 點到凌晨 1 點，午時是中午 11 點到 1 點，卯時是清晨 5 點到 7 點。'],
     [`下圖為一般上班族一天之中，工作效率與時間分布的狀況圖。根據圖表判斷，一般上班族在下列哪一個時段的工作效率最高？${bars}`,['巳時','午時','未時','申時'],3,'最高的長條是 28，時間是 16:00，也就是下午 4 點。申時是下午 3 點到 5 點。<br>巳時（10:00）是 20，午時（12:00）是 18，未時（14:00）是 13。']];
   return () => { const n = rnd(Q.length), [q, opts, a, exp] = Q[n]; return {q, opts, ans:[a], exp, key:'gzY'+n}; };
@@ -3072,12 +3098,19 @@ function genGzCalc(){
   const year = to => { const ok = gzName(to), [g,z] = gzOf(to), [g0,z0] = gzOf(BASE), S = gzSteps(BASE, to), dd = to>BASE?1:-1;
     const ds = fill(ok, [...shuffle([g[0]+z0[0], g0[0]+z[0], gzName(to-dd)]), gzName(to+dd), gzName(to+2*dd), gzName(to-2*dd)].filter(x=>x!==bn));
     return mc(`${BASE} 年是<b>${bn}</b>年，請問 <b>${to}</b> 年是什麼年？`, ok, ds, `相差 ${S.k} 年，從${bn}${S.dir}。${gzLine(BASE,to)}${S.g}<br>${S.z}<br>所以 ${to} 年是<b>${ok}</b>年。`, {key:'gzK'+to}); };
+  const sx = to => { const z = gzOf(to)[1], S = gzSteps(BASE, to), nb = d=>gzOf(to+d)[1][5], up = to>BASE;
+    return mc(`${BASE} 年是<b>${bn}</b>年。請問 <b>${to}</b> 年春節過後出生的孩子，生肖屬什麼？`, z[5], fill(z[5], shuffle([nb(1),nb(-1),nb(2),nb(-2),nb(6)])),
+      `<b>第一步：只看地支。</b>丙<b>午</b>年，看「午」就好，天干不用管。<br><b>第二步：數格子。</b>相差 ${S.k} 年，從「午」${S.dir}。${S.z}<br><b>第三步：看地支下面的生肖。</b>「${z[0]}」對應<b>${z[5]}</b>。${gzLine(BASE,to,1)}`, {key:'gzS'+to}); };
   const J = [[1911,'辛亥革命發生在 1911 年'],[1894,'甲午戰爭發生在 1894 年'],[1984,'1984 年'],[2008,'2008 年'],[2020,'2020 年'],[2012,'2012 年']];
   const T = {
     f:()=>year(BASE + 1 + rnd(15)),
     b:()=>year(BASE - 2 - rnd(17)),
-    s:()=>{ const to = BASE - 2 - rnd(17), z = gzOf(to)[1], S = gzSteps(BASE, to), nb = d=>gzOf(to+d)[1][5];
-      return mc(`${BASE} 年是${bn}年，生肖屬馬。請問 <b>${to}</b> 年農曆新年以後出生的人，生肖屬什麼？`, z[5], fill(z[5], shuffle([nb(1),nb(-1),nb(2),nb(-2),nb(6)])), `看生肖，只要推<b>地支</b>。相差 ${S.k} 年，從「午」往回走。${gzLine(BASE,to)}${S.z}<br>「${z[0]}」對應的生肖是<b>${z[5]}</b>。`, {key:'gzS'+to}); },
+    s:()=>sx(BASE - 1 - rnd(18)),
+    n:()=>sx(BASE + 1 + rnd(15)),
+    p:()=>{ const i = rnd(12), k = 1 + rnd(6), old = rnd(2), t = ((old ? i-k : i+k)+12)%12, d = old ? -1 : 1, Z = x => GZ_Z[((x%12)+12)%12];
+      const path = Array.from({length:k+1},(_,x)=>Z(i+d*x)[0]).join('→');
+      return mc(`<u class="pn">小安</u>屬${Z(i)[5]}，${old?'哥哥比他大':'弟弟比他小'} <b>${k}</b> 歲，兩人都是春節過後出生。${old?'哥哥':'弟弟'}的生肖屬什麼？`, Z(t)[5], fill(Z(t)[5], [Z(i-d*k)[5], ...shuffle([Z(t+1)[5], Z(t-1)[5]]), Z(t+2)[5], Z(t-2)[5]].filter(x=>x!==Z(i)[5])),
+        `<b>第一步：把生肖換成地支。</b>${Z(i)[5]}是「${Z(i)[0]}」。<br><b>第二步：數格子。</b>${old?'哥哥比較早出生，往回走':'弟弟比較晚出生，往後走'} ${k} 格：${path}。<br><b>第三步：看地支下面的生肖。</b>「${Z(t)[0]}」對應<b>${Z(t)[5]}</b>。${gzMap(t,i)}`, {key:'gzP'+i+'_'+(d*k)}); },
     j:()=>{ if(rnd(4)===0) return mc(`2026 年是<b>丙午</b>年，請問<b>上一個</b>丙午年是哪一年？`, '1966 年', ['2014 年','2016 年','1906 年'], '天干、地支要 60 年才會同時回到一樣的組合，叫做「一甲子」。2026 − 60 ＝ <b>1966</b>。<br>2016 只有天干相同（丙申），2014 只有地支相同（甲午），1906 是再上一個。', {key:'gzJ0'});
       const [y,t] = pick(J), n = gzName(y);
       return mc(`${t}，是<b>${n}</b>年。請問<b>下一個</b>${n}年是哪一年？`, (y+60)+' 年', [(y+10)+' 年',(y+12)+' 年',(y+120)+' 年'], `天干、地支要 60 年才會同時回到一樣的組合，叫做「一甲子」。${y} ＋ 60 ＝ <b>${y+60}</b>。<br>${y+10} 只有天干相同（${gzName(y+10)}），${y+12} 只有地支相同（${gzName(y+12)}），${y+120} 是再下一個。`, {key:'gzJ'+y}); }};
@@ -3128,8 +3161,8 @@ function genGz(){
     ()=>{ const z = pick(GZ_Z); return mc(`古代的「<b>${z[0]}時</b>」，是現代的幾點到幾點？（24 小時制）`, gzT(z), withOpp(z,gzT), note(z), {key:'gzA'+z[0]}); },
     ()=>{ const z = pick(GZ_Z); return mc(`現代的 <b>${gzT(z)}</b>（24 小時制），是古代的哪個時辰？`, z[0]+'時', withOpp(z,x=>x[0]+'時'), note(z), {key:'gzB'+z[0]}); },
     ()=>{ const z = pick(GZ_Z.filter(x=>x[4])); return mc(`「<b>${z[4]}</b>」是哪個時辰？`, z[0]+'時', shuffle(GZ_Z.filter(x=>x[4]&&x!==z)).slice(0,3).map(x=>x[0]+'時'), note(z)+'順序：戌（一更）、亥（二更）、子（三更）、丑（四更）、寅（五更）。', {key:'gzC'+z[0]}); },
-    ()=>{ const z = pick(GZ_Z); return mc(`地支「<b>${z[0]}</b>」對應的生肖是？`, z[5], others(z,x=>x[5]), note(z), {key:'gzD'+z[0]}); },
-    ()=>{ const z = pick(GZ_Z); return mc(`生肖「<b>${z[5]}</b>」對應的地支是？`, z[0], others(z,x=>x[0]), note(z), {key:'gzE'+z[0]}); },
+    ()=>{ const z = pick(GZ_Z); return mc(`地支「<b>${z[0]}</b>」對應的生肖是？`, z[5], others(z,x=>x[5]), note(z)+gzMap(GZ_Z.indexOf(z)), {key:'gzD'+z[0]}); },
+    ()=>{ const z = pick(GZ_Z); return mc(`生肖「<b>${z[5]}</b>」對應的地支是？`, z[0], others(z,x=>x[0]), note(z)+gzMap(GZ_Z.indexOf(z)), {key:'gzE'+z[0]}); },
     ()=>{ const i = rnd(9); return mc(`十天干中，「<b>${GZ_G[i][0]}</b>」的下一個是？`, GZ_G[i+1][0], shuffle(GZ_G.filter((g,k)=>k!==i&&k!==i+1)).slice(0,3).map(g=>g[0]), '十天干：甲、乙、丙、丁、戊、己、庚、辛、壬、癸。', {key:'gzF'+i}); },
     ()=>{ const i = rnd(11); return mc(`十二地支中，「<b>${GZ_Z[i][0]}</b>」的下一個是？`, GZ_Z[i+1][0], shuffle(GZ_Z.filter((g,k)=>k!==i&&k!==i+1)).slice(0,3).map(g=>g[0]), '十二地支：子、丑、寅、卯、辰、巳、午、未、申、酉、戌、亥。', {key:'gzG'+i}); }];
   return () => pick(K)();
@@ -3599,7 +3632,7 @@ const CONFIG = {
   LEAVE_ALLOW: 0,         // 作答中可以離開頁面幾次仍算過關（0＝只要離開就不算過關）
   LEAVE_MIN_SEC: 5,       // 離開幾秒以上才算一次（避免系統通知等誤判）
   FULLSCREEN: true,       // 開始作答時自動進入全螢幕（手機或部分平板不支援，會自動略過）
-  CLASSES: ['906','910','912','915'],  // 班級選單；留空陣列 [] 則改為自由輸入
+  CLASSES: ['906','909','910','912','915'],  // 班級選單；留空陣列 [] 則改為自由輸入
   // ---- 努力貼紙（換平時成績）----
   STICKER_SINCE: '2026-12-05',    // 這一次段考期程的開始日；換新期程時改這個日期，貼紙就從 0 重新累積
   STICKER_PER_POINT: 50,          // 幾張貼紙換 1 分

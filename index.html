@@ -501,7 +501,7 @@ const pick = a => a[rnd(a.length)];
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
 const uniq = a => [...new Set(a)];
 const LT = ['A','B','C','D','E','F'];
-const APP_VERSION = '1/1-B（標點、六書、字體演變、古文：貼紙和完成紀錄）';
+const APP_VERSION = '1/1-C（老師端：班級欄寫「全部」也能讀取成績）';
 // 意思相同或相近、不能同時出現在選項中的詞語
 const SYN_GROUPS = [['鳳凰于飛','鸞鳳和鳴','龍鳳呈祥'],['推心置腹','開誠布公'],['目光如炬','高瞻遠矚']];
 const synOf = a => (SYN_GROUPS.find(g=>g.includes(a))||[]).filter(x=>x!==a);
@@ -6475,7 +6475,7 @@ function teacher(){
   app.innerHTML = `<button class="back" id="bk">← 回學生登入</button><h2>老師端・過關總表 <span class="sub" style="font-size:13px;font-weight:400">網站版本 ${APP_VERSION}</span></h2>
   <div class="card"><label>老師密碼 <input id="pin" type="password" style="width:140px"></label>
   <label style="margin-left:10px">冊別 <select id="tmod">${MODULES.map((m,i)=>`<option value="${i}" ${i===tMod?'selected':''}>${m.title}</option>`).join('')}</select></label>
-  <label style="margin-left:10px">班級 <input id="fcls" placeholder="全部" style="width:80px"></label>
+  <label style="margin-left:10px">班級 <input id="fcls" placeholder="全部" autocomplete="off" style="width:80px"></label>
   <span class="sub" style="margin-left:10px">過關標準：全對，且單元／合併 ${CONFIG.LIMIT_MIN} 分鐘內、會考每組 ${CONFIG.EXAM_LIMIT_MIN} 分鐘內完成</span>
   <button class="btn red small" id="load">讀取成績</button>
   <button class="btn ghost small" id="bankchk">檢查題庫</button>
@@ -6630,8 +6630,10 @@ function suspectMap(rows){
   });
   return out;
 }
+// 班級欄：空白或「全部」都看全部；「909班」、全形數字也看得懂
+function clsFilter(v){ const x = String(v||'').normalize('NFKC').replace(/[\s班]/g,''); return /^(全|全部|所有)$/.test(x) ? '' : x; }
 function renderTeacher(rows){
-  const fcls = document.getElementById('fcls').value.trim();
+  const fcls = clsFilter(document.getElementById('fcls').value);
   const lim = id => stageLimit(id) * 60;
   const cols = teacherColumns();
   const S = {};
@@ -6651,7 +6653,7 @@ function renderTeacher(rows){
     if(allC && +r.secs <= lim(r.stage) && lv <= CONFIG.LEAVE_ALLOW && !c.pass) c.pass = {secs:+r.secs, avg:+r.avg, tries:c.tries, t:r.t};
   });
   const list = Object.values(S).sort((a,b)=> String(a.cls).localeCompare(String(b.cls)) || a.seat-b.seat);
-  if(!list.length){ document.getElementById('tout').innerHTML='<div class="card">目前沒有紀錄。</div>'; return; }
+  if(!list.length){ document.getElementById('tout').innerHTML = rows.length && fcls ? '<div class="card">找不到這個班級的紀錄。請看看上面「班級」欄的數字對不對；想看全部的班級，就把「班級」欄清空，再按一次「讀取成績」。</div>' : '<div class="card">目前沒有紀錄。</div>'; return; }
   const susList = list.filter(s=>SUS[s.cls+'-'+s.seat]);
   let h = susList.length ? `<div class="card" style="border-left:5px solid #c0392b"><b>⚠ 可能用程式自動作答，建議請他當面再做一關：</b><br>${susList.map(s=>`${s.cls} 班 ${s.seat} 號 ${s.name}：${SUS[s.cls+'-'+s.seat].join('；')}`).join('<br>')}</div>` : '';
   h += `<div class="card legend2"><b>圖例：</b><span class="cell ok">✔ 2:15</span> 全對過關（括號內第幾回才過）

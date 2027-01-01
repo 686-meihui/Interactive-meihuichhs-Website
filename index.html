@@ -501,7 +501,7 @@ const pick = a => a[rnd(a.length)];
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
 const uniq = a => [...new Set(a)];
 const LT = ['A','B','C','D','E','F'];
-const APP_VERSION = '12/31-C（百字表：形音義筆記圖）';
+const APP_VERSION = '1/1-B（標點、六書、字體演變、古文：貼紙和完成紀錄）';
 // 意思相同或相近、不能同時出現在選項中的詞語
 const SYN_GROUPS = [['鳳凰于飛','鸞鳳和鳴','龍鳳呈祥'],['推心置腹','開誠布公'],['目光如炬','高瞻遠矚']];
 const synOf = a => (SYN_GROUPS.find(g=>g.includes(a))||[]).filter(x=>x!==a);
@@ -3786,7 +3786,7 @@ function syncMine(){
         if(String(r.mode).startsWith('錯題再練') || !r.stage) return;
         const id = String(r.stage), total = +r.total||0, correct = +r.correct||0, secs = +r.secs||0;
         const lim = (+r.lim || stageLimit(id)) * 60;
-        const ok = id.startsWith('gw-') || total>0 && correct===total && secs<=lim && (+r.leaves||0)<=CONFIG.LEAVE_ALLOW;
+        const ok = STEP_BOOK.test(id) || total>0 && correct===total && secs<=lim && (+r.leaves||0)<=CONFIG.LEAVE_ALLOW;
         const x = srv[id] = srv[id] || {tries:0, best:0, n:total, passed:false};
         x.tries++; x.best = Math.max(x.best, correct); x.n = total;
         if(ok && (!x.passed || secs < x.passSecs)){ x.passed = true; x.passSecs = secs; }
@@ -5015,6 +5015,7 @@ function gwDone(id){ return r => {
   progress[key] = p; saveProg();
   if(student) sendRecord({cls:student.cls, seat:student.seat, name:student.name, stage:key, stageName:'古文解題・'+GW[id].title, mode:'策略練習', total:r.items, correct:r.first,
     allCorrect:r.first===r.items, secs:r.secs, avg:Math.round(r.secs/r.items*10)/10, passed:true, minAvg:0, limitMin:0, leaves:0, awaySecs:0, hk:''});
+  stepSticker(document.querySelector('.gwover .gwhost') || document.getElementById('gwhost'), {stage:key, mode:'策略練習', total:r.items, correct:r.first});
 }; }
 function gwPage(id){
   app.innerHTML = `<button class="back" id="bk">← 回闖關地圖</button>${gwIntro(id)}<div id="gwhost"></div>`;
@@ -5205,13 +5206,15 @@ if(unit===0) start('say'); else step();
 }
 return {SEC, mount};
 })();
-function bdDone(i){ return r => {
+function bdDone(i){ let sent = false; return r => {
+  if(i && sent) return; sent = true;   // 重按最後一步，不重複計算
   const key = 'bd-'+(i+1), p = progress[key] || {tries:0, best:0, n:r.items, passed:false};
   p.tries++; p.n = r.items; p.best = Math.max(p.best, r.first);
   if(!p.passed){ p.passed = true; p.passSecs = r.secs; p.passAt = new Date().toISOString(); }
   progress[key] = p; saveProg();
   if(student) sendRecord({cls:student.cls, seat:student.seat, name:student.name, stage:key, stageName:'標點符號・'+BD.SEC[i].t, mode:'策略練習', total:r.items, correct:r.first,
     allCorrect:r.first===r.items, secs:r.secs, avg:Math.round(r.secs/r.items*10)/10, passed:true, minAvg:0, limitMin:0, leaves:0, awaySecs:0, hk:''});
+  stepSticker(document.getElementById('bdhost'), {stage:key, mode:'策略練習', total:r.items, correct:r.first});
 }; }
 function bdPage(i){
   app.innerHTML = `<button class="back" id="bk">← 回闖關地圖</button><h2>${i+1}　${BD.SEC[i].t}</h2><div id="bdhost"></div>`;
@@ -5453,13 +5456,15 @@ async function lsPics(){
     return r.denied ? 'login' : 'old';
   }catch(e){ return 'net'; }
 }
-function lsDone(i){ return r => {
+function lsDone(i){ let sent = false; return r => {
+  if(sent) return; sent = true;   // 重按最後一步，不重複計算
   const x = LS.SEC[i], key = x.x ? 'mk-1' : 'ls-'+(i+1), p = progress[key] || {tries:0, best:0, n:r.items, passed:false};
   p.tries++; p.n = r.items; p.best = Math.max(p.best, r.first);
   if(!p.passed){ p.passed = true; p.passSecs = r.secs; p.passAt = new Date().toISOString(); }
   progress[key] = p; saveProg();
   if(student) sendRecord({cls:student.cls, seat:student.seat, name:student.name, stage:key, stageName:x.x ? x.t : '六書・'+x.t, mode:'策略練習', total:r.items, correct:r.first,
     allCorrect:r.first===r.items, secs:r.secs, avg:Math.round(r.secs/r.items*10)/10, passed:true, minAvg:0, limitMin:0, leaves:0, awaySecs:0, hk:''});
+  stepSticker(document.getElementById('lshost'), {stage:key, mode:'策略練習', total:r.items, correct:r.first});
 }; }
 function lsPage(i){
   const x = LS.SEC[i];
@@ -5649,13 +5654,15 @@ async function ztPics(){   // 和六書用同一把鑰匙
   try{ const k = await crypto.subtle.importKey('raw', b(LS_KEY), 'AES-GCM', false, ['decrypt']);
     ZT.load(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:d.slice(0,12)}, k, d.slice(12))))); ZT_OK = true; return ''; }catch(e){ return 'old'; }
 }
-function ztDone(i){ return r => {
+function ztDone(i){ let sent = false; return r => {
+  if(sent) return; sent = true;   // 重按最後一步，不重複計算
   const key = 'zt-'+(i+1), p = progress[key] || {tries:0, best:0, n:r.items, passed:false};
   p.tries++; p.n = r.items; p.best = Math.max(p.best, r.first);
   if(!p.passed){ p.passed = true; p.passSecs = r.secs; p.passAt = new Date().toISOString(); }
   progress[key] = p; saveProg();
   if(student) sendRecord({cls:student.cls, seat:student.seat, name:student.name, stage:key, stageName:'字體演變・'+ZT.SEC[i].t, mode:'策略練習', total:r.items, correct:r.first,
     allCorrect:r.first===r.items, secs:r.secs, avg:Math.round(r.secs/r.items*10)/10, passed:true, minAvg:0, limitMin:0, leaves:0, awaySecs:0, hk:''});
+  stepSticker(document.getElementById('zthost'), {stage:key, mode:'策略練習', total:r.items, correct:r.first});
 }; }
 function ztPage(i){
   app.innerHTML = `<button class="back" id="bk">← 回闖關地圖</button><h2>${i+1}　${ZT.SEC[i].t}</h2><div id="zthost"></div><p class="sub" style="border-top:1px solid var(--line);margin-top:28px;padding-top:12px;font-size:14px;color:var(--muted)"><b>圖片出處</b>　取自老師歷年的上課簡報。龜甲照片：自由時報；「實戰六題」第 4、5 題：翰林出版；其他照片、插圖和題目的原出處不詳。若您知道出處，或是權利人，請告訴老師，會立即補上或移除。僅供美惠老師的學生上課、複習使用。</p>`;
@@ -6066,9 +6073,17 @@ function cheerPick(kind, vars={}){
 }
 // 努力貼紙：只算這次段考期程（STICKER_SINCE 之後）的正式作答；答對要達一定比例；同一關同一天有上限；偵測到非手動點擊不算
 const dayOf = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString('sv'); };   // YYYY-MM-DD（本地時間）
+// 一步一步學的書：走完就算完成，不必全對（gw 古文、bd 標點、ls 六書、zt 字體演變、mk 稱謂）
+const STEP_BOOK = /^(gw|bd|ls|zt|mk)-/;
+// 其中有努力貼紙的書（第一次就答對的比例，一樣要達到 STICKER_MIN_RATE）
+const STEP_STICKER = /^(gw|bd|ls|zt|mk)-/;
+function stepSticker(host, rec){   // 做完一個單元，把貼紙放在按鈕下面
+  if(!student) return; const h = stickerHTML({t:new Date().toISOString(), ...rec});
+  setTimeout(()=>{ const L = [...host.querySelectorAll('.row,.gwrow')].filter(x=>x.offsetParent), r = L[L.length-1]; if(r) r.insertAdjacentHTML('afterend', `<div class="stepstk">${h}</div>`); }, 0);
+}
 function stickerQualify(r){
   const mode = String(r.mode||''); const total = +r.total||0, correct = +r.correct||0;
-  return mode.startsWith('正式') && !mode.includes('非手動') && total>0 && correct/total >= CONFIG.STICKER_MIN_RATE
+  return (mode.startsWith('正式') || mode==='策略練習' && STEP_STICKER.test(String(r.stage))) && !mode.includes('非手動') && total>0 && correct/total >= CONFIG.STICKER_MIN_RATE
     && dayOf(r.t) >= CONFIG.STICKER_SINCE;
 }
 function stickerTally(rows){   // rows：{t, stage, mode, total, correct}
@@ -6084,7 +6099,7 @@ function stickerHTML(rec){
   const pts = stickerPoints(n), cap = CONFIG.STICKER_MAX_POINTS;
   const toNext = pts>=cap ? '' : `，再 ${CONFIG.STICKER_PER_POINT - n % CONFIG.STICKER_PER_POINT} 張可多換 1 分`;
   if(!got){
-    const why = !stickerQualify(rec) ? `這一回答對不到 ${Math.round(CONFIG.STICKER_MIN_RATE*10)} 成，沒有貼紙；認真看題目再試一次！`
+    const why = !stickerQualify(rec) ? rec.mode==='策略練習' ? `第一次就答對的不到 ${Math.round(CONFIG.STICKER_MIN_RATE*10)} 成，這回沒有貼紙，但是完成紀錄已經存好了；再練一次，慢慢想！` : `這一回答對不到 ${Math.round(CONFIG.STICKER_MIN_RATE*10)} 成，沒有貼紙；認真看題目再試一次！`
       : `今天這一關已經拿滿 ${CONFIG.STICKER_PER_STAGE_DAY} 張貼紙了，換一關練習，或明天再來！`;
     return `<div class="sticker"><span class="stk">📒</span><div><b>這回沒有貼紙</b>（累積 ${n} 張）<br>${why}</div></div>`;
   }
@@ -6631,7 +6646,7 @@ function renderTeacher(rows){
     const lv = +r.leaves || 0; c.leaves += lv; s.leaves = (s.leaves||0) + lv;
     c.tries++; c.best = Math.max(c.best, +r.correct); c.n = r.total;
     const allC = +r.correct === +r.total;
-    if(String(r.stage).startsWith('gw-')){ if(!c.pass) c.pass = {secs:+r.secs, avg:+r.avg, tries:c.tries, t:r.t}; return; }   // 古文解題：走完就算完成
+    if(STEP_BOOK.test(String(r.stage))){ if(!c.pass) c.pass = {secs:+r.secs, avg:+r.avg, tries:c.tries, t:r.t}; return; }   // 古文、標點、六書、字體演變、稱謂：走完就算完成
     if(allC && +r.secs > lim(r.stage)) c.fastAll++;
     if(allC && +r.secs <= lim(r.stage) && lv <= CONFIG.LEAVE_ALLOW && !c.pass) c.pass = {secs:+r.secs, avg:+r.avg, tries:c.tries, t:r.t};
   });
@@ -6644,7 +6659,7 @@ function renderTeacher(rows){
   <span class="cell fast">⏰</span> 曾經全對但超時（不算過關，可能邊看講義邊作答）
   <span class="cell fast">🚪3</span> 作答中離開頁面的總次數（可能去查答案或玩別的）
   <span class="cell bad">⚠</span> 疑似程式自動作答（滑鼠停在上面看原因）・滑鼠停在格子上可看詳情<br>
-  <b>努力貼紙</b>：${CONFIG.STICKER_SINCE} 起的正式作答，答對 ${Math.round(CONFIG.STICKER_MIN_RATE*10)} 成以上得 1 張，同一關同一天最多 ${CONFIG.STICKER_PER_STAGE_DAY} 張；${CONFIG.STICKER_PER_POINT} 張換 1 分，最多 ${CONFIG.STICKER_MAX_POINTS} 分（偵測到非手動點擊不算）。</div>
+  <b>努力貼紙</b>：${CONFIG.STICKER_SINCE} 起的正式作答，以及標點、六書、字體演變、古文解題整個單元做完，答對 ${Math.round(CONFIG.STICKER_MIN_RATE*10)} 成以上得 1 張，同一關同一天最多 ${CONFIG.STICKER_PER_STAGE_DAY} 張；${CONFIG.STICKER_PER_POINT} 張換 1 分，最多 ${CONFIG.STICKER_MAX_POINTS} 分（偵測到非手動點擊不算）。</div>
   <div class="tscroll"><table class="tt"><tr><th>班級</th><th>座號</th><th>姓名</th><th>過關數</th><th title="作答中離開頁面的總次數">離開</th><th title="疑似程式自動作答">可疑</th><th title="這次段考期程的努力貼紙">貼紙</th><th title="可換平時成績">換分</th>${cols.map(c=>`<th title="${c.name}">${c.short}</th>`).join('')}</tr>`;
   list.forEach(s=>{
     const passN = cols.filter(c=>s.st[c.id]&&s.st[c.id].pass).length;
